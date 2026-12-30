@@ -28,17 +28,28 @@ Bu proje, küçük ölçekli veteriner klinikleri için geliştirilmiş bir stok
 pip install -r requirements.txt
 ```
 
-2. Backend'i başlatın:
+2. Arayüzü derleyin ve masaüstü kısayolunu oluşturun (Java 22 ve Maven gerekir):
+```bash
+python kurulum.py
+```
+
+Program masaüstündeki **Veteriner Stok Takip** kısayoluyla açılır; pencere kapatılınca backend de kapanır. Arayüz kodu değiştiğinde `kurulum.py` yeniden çalıştırılmalıdır. Sorun olursa ayrıntılar `program.log` dosyasındadır.
+
+### Geliştirme sırasında elle başlatma
+
 ```bash
 cd backend
 python -m uvicorn main:app --port 8081 --reload
 ```
 
-3. Frontend uygulamasını başlatın:
 ```bash
 cd frontend
 mvn javafx:run
 ```
+
+### Veritabanı ve yedekler
+
+Veriler `backend/veteriner.db` dosyasındadır. Program her açıldığında, son yedekten beri değişiklik varsa `yedekler/` klasörüne tarihli bir kopya alınır ve en yeni 30 yedek saklanır. Geri yüklemek için programı kapatın, istediğiniz yedeği `backend/veteriner.db` adıyla kopyalayın.
 
 Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasından değiştirilebilir.
 

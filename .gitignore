@@ -27,6 +27,8 @@ ENV/
 # Database
 *.db
 *.sqlite3
+yedekler/
+.program.lock
 
 # VS Code
 .vscode/

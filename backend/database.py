@@ -1,8 +1,14 @@
-﻿from sqlalchemy import create_engine
+﻿from pathlib import Path
+
+from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 
-SQLALCHEMY_DATABASE_URL = 'sqlite:///./veteriner.db'
+# Program hangi klasörden başlatılırsa başlatılsın aynı dosya kullanılır
+VERITABANI = Path(__file__).resolve().parent / 'veteriner.db'
+YEDEK_KLASORU = VERITABANI.parent.parent / 'yedekler'
+
+SQLALCHEMY_DATABASE_URL = f'sqlite:///{VERITABANI.as_posix()}'
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={'check_same_thread': False}

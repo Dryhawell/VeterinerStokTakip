@@ -3,7 +3,8 @@ from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from database import SessionLocal, engine, Base
+from database import SessionLocal, engine, Base, VERITABANI, YEDEK_KLASORU
+from yedekleme import yedek_al
 import models
 import schemas
 from datetime import datetime, timedelta, date
@@ -35,6 +36,11 @@ app.add_middleware(
 @app.on_event("startup")
 async def startup_event():
     logger.info("Uygulama başlatılıyor...")
+    try:
+        yedek_al(VERITABANI, YEDEK_KLASORU)
+    except Exception:
+        # Yedek alınamaması programın açılmasını engellemesin
+        logger.exception("Yedek alınamadı")
     try:
         db = SessionLocal()
         # Veritabanı boşsa örnek veriler ekle
