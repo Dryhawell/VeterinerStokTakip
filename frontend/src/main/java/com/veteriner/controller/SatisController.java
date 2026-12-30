@@ -2,6 +2,7 @@ package com.veteriner.controller;
 
 import com.veteriner.model.*;
 import com.veteriner.service.ApiService;
+import com.veteriner.util.Para;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
@@ -69,13 +70,14 @@ public class SatisController implements Initializable {
             } else {
                 lblMusteriBorc.setText("Mevcut Borç: 0,00 TL");
             }
+            updateTamamlaButonu();
         });
 
         // Ürün ComboBox
         cmbUrun.setConverter(new StringConverter<Urun>() {
             @Override
             public String toString(Urun urun) {
-                return urun != null ? urun.getAd() + " (" + urun.getStokMiktari() + " " + urun.getBirim() + ")" : "";
+                return urun != null ? urun.getAd() + " (" + urun.getStokMiktari() + " " + (urun.getBirim() != null ? urun.getBirim() : "adet") + ")" : "";
             }
 
             @Override
@@ -86,7 +88,7 @@ public class SatisController implements Initializable {
 
         cmbUrun.valueProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal != null) {
-                txtBirimFiyat.setText(String.valueOf(newVal.getSatisFiyati()));
+                txtBirimFiyat.setText(Para.yaz(newVal.getSatisFiyati()));
             } else {
                 txtBirimFiyat.clear();
             }
@@ -136,7 +138,7 @@ public class SatisController implements Initializable {
 
         // Ödenen tutar değişikliği
         txtOdenenTutar.textProperty().addListener((obs, oldVal, newVal) -> {
-            if (!newVal.matches("\\d*\\.?\\d*")) {
+            if (!newVal.matches("[\\d.,]*")) {
                 txtOdenenTutar.setText(oldVal);
                 return;
             }
@@ -152,7 +154,7 @@ public class SatisController implements Initializable {
                 cmbMusteri.setItems(musteriler);
             })
             .exceptionally(e -> {
-                updateStatus("Müşteriler yüklenirken hata: " + e.getMessage());
+                updateStatus("Müşteriler yüklenirken hata: " + ApiService.hataMesaji(e));
                 return null;
             });
 
@@ -163,7 +165,7 @@ public class SatisController implements Initializable {
                 cmbUrun.setItems(urunler);
             })
             .exceptionally(e -> {
-                updateStatus("Ürünler yüklenirken hata: " + e.getMessage());
+                updateStatus("Ürünler yüklenirken hata: " + ApiService.hataMesaji(e));
                 return null;
             });
     }
@@ -194,7 +196,8 @@ public class SatisController implements Initializable {
                     return;
                 }
                 item.setMiktar(yeniMiktar);
-                item.setToplamFiyat(yeniMiktar * birimFiyat);
+                item.setToplamFiyat(Para.yuvarla(yeniMiktar * birimFiyat));
+                sepetTable.refresh();
                 urunBulundu = true;
                 break;
             }
@@ -206,7 +209,7 @@ public class SatisController implements Initializable {
             yeniItem.setUrun(urun);
             yeniItem.setMiktar(miktar);
             yeniItem.setBirimFiyat(birimFiyat);
-            yeniItem.setToplamFiyat(miktar * birimFiyat);
+            yeniItem.setToplamFiyat(Para.yuvarla(miktar * birimFiyat));
             sepetItems.add(yeniItem);
         }
 
@@ -239,24 +242,28 @@ public class SatisController implements Initializable {
         return true;
     }
 
+    private double sepetToplami() {
+        return Para.yuvarla(sepetItems.stream().mapToDouble(SepetItem::getToplamFiyat).sum());
+    }
+
+    private void updateTamamlaButonu() {
+        btnSatisiTamamla.setDisable(sepetItems.isEmpty() || cmbMusteri.getValue() == null);
+    }
+
     private void updateToplam() {
-        double toplam = sepetItems.stream()
-            .mapToDouble(SepetItem::getToplamFiyat)
-            .sum();
+        double toplam = sepetToplami();
 
         lblToplamTutar.setText(paraFormat.format(toplam) + " TL");
-        btnSatisiTamamla.setDisable(sepetItems.isEmpty() || cmbMusteri.getValue() == null);
+        updateTamamlaButonu();
         txtOdenenTutar.setText("0");
         updateKalanTutar();
     }
 
     private void updateKalanTutar() {
         try {
-            double toplam = sepetItems.stream()
-                .mapToDouble(SepetItem::getToplamFiyat)
-                .sum();
+            double toplam = sepetToplami();
             double odenen = txtOdenenTutar.getText().isEmpty() ? 0 : 
-                           Double.parseDouble(txtOdenenTutar.getText());
+                           Para.oku(txtOdenenTutar.getText());
             double kalan = toplam - odenen;
             
             txtKalanTutar.setText(paraFormat.format(kalan));
@@ -291,19 +298,22 @@ public class SatisController implements Initializable {
         // Satış nesnesini oluştur
         SatisCreate satis = new SatisCreate();
         satis.setMusteriId(cmbMusteri.getValue().getId());
-        satis.setToplamTutar(sepetItems.stream().mapToDouble(SepetItem::getToplamFiyat).sum());
-        satis.setOdenenTutar(Double.parseDouble(txtOdenenTutar.getText()));
-        satis.setKalanTutar(Double.parseDouble(txtKalanTutar.getText()));
+        satis.setToplamTutar(sepetToplami());
+        satis.setOdenenTutar(Para.oku(txtOdenenTutar.getText()));
+        satis.setKalanTutar(Para.yuvarla(satis.getToplamTutar() - satis.getOdenenTutar()));
         satis.setDetaylar(detaylar);
 
-        // Satışı kaydet
+        // Satışı kaydet (çift tıklamada iki kez kaydedilmesin)
+        btnSatisiTamamla.setDisable(true);
         apiService.createSatis(satis)
             .thenAccept(kaydedilenSatis -> {
                 updateStatus("Satış başarıyla tamamlandı");
                 clearForm();
+                loadData(); // Stok ve borç bilgisini tazele
             })
             .exceptionally(e -> {
-                updateStatus("Hata: " + e.getMessage());
+                updateTamamlaButonu();
+                updateStatus("Hata: " + ApiService.hataMesaji(e));
                 return null;
             });
     }
@@ -325,10 +335,8 @@ public class SatisController implements Initializable {
         }
 
         try {
-            double odenen = Double.parseDouble(txtOdenenTutar.getText());
-            double toplam = sepetItems.stream()
-                .mapToDouble(SepetItem::getToplamFiyat)
-                .sum();
+            double odenen = Para.oku(txtOdenenTutar.getText());
+            double toplam = sepetToplami();
 
             if (odenen < 0) {
                 updateStatus("Ödenen tutar 0'dan küçük olamaz!");
@@ -366,38 +374,6 @@ public class SatisController implements Initializable {
         if (lblStatus != null) {
             lblStatus.setText(message);
         }
-    }
-
-    // --- FXML'de tanımlı handler'lar için köprü metodları ---
-    // SatisView.fxml: onAction="#handleSepeteEkle" -> ürün ekleme
-    @FXML
-    private void handleSepeteEkle() {
-        handleUrunEkle();
-    }
-
-    // SatisView.fxml: onAction="#handleUrunCikar" -> seçili ürünü sepetten çıkar
-    @FXML
-    private void handleUrunCikar() {
-        SepetItem selected = sepetTable.getSelectionModel().getSelectedItem();
-        if (selected != null) {
-            sepetItems.remove(selected);
-            updateToplam();
-        } else {
-            updateStatus("Lütfen sepetten bir ürün seçin!");
-        }
-    }
-
-    // SatisView.fxml: onAction="#handleSepetiTemizle" -> sepeti temizle
-    @FXML
-    private void handleSepetiTemizle() {
-        sepetItems.clear();
-        updateToplam();
-    }
-
-    // SatisView.fxml: onAction="#handleYeniMusteri" -> geçici bilgi (MainApp referansı yok)
-    @FXML
-    private void handleYeniMusteri() {
-        updateStatus("Yeni müşteri ekleme ekranı henüz bağlanmadı.");
     }
 
     // Sepet öğesi için yardımcı sınıf

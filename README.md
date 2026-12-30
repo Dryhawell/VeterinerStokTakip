@@ -31,14 +31,16 @@ pip install -r requirements.txt
 2. Backend'i başlatın:
 ```bash
 cd backend
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --port 8081 --reload
 ```
 
 3. Frontend uygulamasını başlatın:
 ```bash
 cd frontend
-# Java uygulaması başlatma komutları eklenecek
+mvn javafx:run
 ```
+
+Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasından değiştirilebilir.
 
 ## API Endpoints
 

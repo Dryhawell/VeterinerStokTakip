@@ -3,6 +3,8 @@ package com.veteriner.controller;
 import com.veteriner.model.Urun;
 import com.veteriner.model.Kategori;
 import com.veteriner.service.ApiService;
+import com.veteriner.util.Para;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
@@ -13,8 +15,6 @@ import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 public class UrunController {
@@ -37,13 +37,10 @@ public class UrunController {
     private TableColumn<Urun, Integer> stokMiktariColumn;
     
     @FXML
-    private TableColumn<Urun, Integer> minimumStokColumn;
+    private TableColumn<Urun, Integer> kritikStokColumn;
     
     @FXML
-    private TableColumn<Urun, Double> birimFiyatColumn;
-    
-    @FXML
-    private TableColumn<Urun, LocalDate> sonKullanmaTarihiColumn;
+    private TableColumn<Urun, Double> satisFiyatiColumn;
     
     @FXML
     private TableColumn<Urun, Void> islemlerColumn;
@@ -74,9 +71,8 @@ public class UrunController {
                 kategori != null ? kategori.getAd() : "");
         });
         stokMiktariColumn.setCellValueFactory(new PropertyValueFactory<>("stokMiktari"));
-        minimumStokColumn.setCellValueFactory(new PropertyValueFactory<>("minimumStok"));
-        birimFiyatColumn.setCellValueFactory(new PropertyValueFactory<>("birimFiyat"));
-        sonKullanmaTarihiColumn.setCellValueFactory(new PropertyValueFactory<>("sonKullanmaTarihi"));
+        kritikStokColumn.setCellValueFactory(new PropertyValueFactory<>("kritikStok"));
+        satisFiyatiColumn.setCellValueFactory(new PropertyValueFactory<>("satisFiyati"));
         
         // İşlemler için butonlar
         islemlerColumn.setCellFactory(_ -> new TableCell<>() {
@@ -110,23 +106,8 @@ public class UrunController {
             }
         });
         
-        // Tarih formatını ekliyoruz
-        sonKullanmaTarihiColumn.setCellFactory(_ -> new TableCell<>() {
-            private final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-            
-            @Override
-            protected void updateItem(LocalDate item, boolean empty) {
-                super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                } else {
-                    setText(formatter.format(item));
-                }
-            }
-        });
-        
         // Birim fiyat formatını ekliyoruz
-        birimFiyatColumn.setCellFactory(_ -> new TableCell<>() {
+        satisFiyatiColumn.setCellFactory(_ -> new TableCell<>() {
             @Override
             protected void updateItem(Double item, boolean empty) {
                 super.updateItem(item, empty);
@@ -179,7 +160,7 @@ public class UrunController {
             });
         }).exceptionally(e -> {
             javafx.application.Platform.runLater(() -> {
-                showError("Kategoriler yüklenirken bir hata oluştu", e.getMessage());
+                showError("Kategoriler yüklenirken bir hata oluştu", ApiService.hataMesaji(e));
             });
             return null;
         });
@@ -192,7 +173,7 @@ public class UrunController {
             });
         }).exceptionally(e -> {
             javafx.application.Platform.runLater(() -> {
-                showError("Ürünler yüklenirken bir hata oluştu", e.getMessage());
+                showError("Ürünler yüklenirken bir hata oluştu", ApiService.hataMesaji(e));
             });
             return null;
         });
@@ -211,7 +192,7 @@ public class UrunController {
                 });
             }).exceptionally(e -> {
                 javafx.application.Platform.runLater(() -> {
-                    showError("Ürün eklenirken bir hata oluştu", e.getMessage());
+                    showError("Ürün eklenirken bir hata oluştu", ApiService.hataMesaji(e));
                 });
                 return null;
             });
@@ -233,7 +214,7 @@ public class UrunController {
                 });
             }).exceptionally(e -> {
                 javafx.application.Platform.runLater(() -> {
-                    showError("Ürün güncellenirken bir hata oluştu", e.getMessage());
+                    showError("Ürün güncellenirken bir hata oluştu", ApiService.hataMesaji(e));
                 });
                 return null;
             });
@@ -255,7 +236,7 @@ public class UrunController {
                 });
             }).exceptionally(e -> {
                 javafx.application.Platform.runLater(() -> {
-                    showError("Ürün silinirken bir hata oluştu", e.getMessage());
+                    showError("Ürün silinirken bir hata oluştu", ApiService.hataMesaji(e));
                 });
                 return null;
             });
@@ -270,15 +251,7 @@ public class UrunController {
         ButtonType kaydetButton = new ButtonType("Kaydet", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(kaydetButton, ButtonType.CANCEL);
 
-        GridPane grid = new GridPane();
-        grid.setHgap(10);
-        grid.setVgap(10);
-        grid.setPadding(new Insets(20, 150, 10, 10));
-
         TextField adField = new TextField();
-        adField.setPromptText("Ürün adı");
-        if (urun != null) adField.setText(urun.getAd());
-
         ComboBox<Kategori> kategoriCombo = new ComboBox<>(kategoriler);
         kategoriCombo.setPromptText("Kategori seçin");
         kategoriCombo.setConverter(new StringConverter<>() {
@@ -292,90 +265,88 @@ public class UrunController {
                 return null;
             }
         });
+        TextField markaField = new TextField();
+        TextField birimField = new TextField();
+        birimField.setPromptText("adet, kutu, tablet...");
+        TextField alisFiyatiField = new TextField();
+        alisFiyatiField.setPromptText("0,00");
+        TextField satisFiyatiField = new TextField();
+        satisFiyatiField.setPromptText("0,00");
+        TextField stokMiktariField = new TextField();
+        TextField kritikStokField = new TextField();
+        TextField aciklamaField = new TextField();
+
         if (urun != null) {
+            adField.setText(urun.getAd());
             kategoriler.stream()
                 .filter(k -> k.getId().equals(urun.getKategoriId()))
                 .findFirst()
                 .ifPresent(kategoriCombo::setValue);
+            markaField.setText(urun.getMarka());
+            birimField.setText(urun.getBirim());
+            alisFiyatiField.setText(Para.yaz(urun.getAlisFiyati()));
+            satisFiyatiField.setText(Para.yaz(urun.getSatisFiyati()));
+            stokMiktariField.setText(urun.getStokMiktari().toString());
+            kritikStokField.setText(urun.getKritikStok().toString());
+            aciklamaField.setText(urun.getAciklama());
         }
 
-        TextField stokMiktariField = new TextField();
-        stokMiktariField.setPromptText("Stok miktarı");
-        if (urun != null) stokMiktariField.setText(urun.getStokMiktari().toString());
-
-        TextField minimumStokField = new TextField();
-        minimumStokField.setPromptText("Minimum stok");
-        if (urun != null) minimumStokField.setText(urun.getMinimumStok().toString());
-
-        TextField birimFiyatField = new TextField();
-        birimFiyatField.setPromptText("Birim fiyat");
-        if (urun != null) birimFiyatField.setText(urun.getBirimFiyat().toString());
-
-        DatePicker sktPicker = new DatePicker();
-        sktPicker.setPromptText("Son kullanma tarihi");
-        if (urun != null && urun.getSonKullanmaTarihi() != null) 
-            sktPicker.setValue(urun.getSonKullanmaTarihi());
-
-        grid.add(new Label("Ürün Adı:"), 0, 0);
-        grid.add(adField, 1, 0);
-        grid.add(new Label("Kategori:"), 0, 1);
-        grid.add(kategoriCombo, 1, 1);
-        grid.add(new Label("Stok Miktarı:"), 0, 2);
-        grid.add(stokMiktariField, 1, 2);
-        grid.add(new Label("Minimum Stok:"), 0, 3);
-        grid.add(minimumStokField, 1, 3);
-        grid.add(new Label("Birim Fiyat:"), 0, 4);
-        grid.add(birimFiyatField, 1, 4);
-        grid.add(new Label("Son Kullanma Tarihi:"), 0, 5);
-        grid.add(sktPicker, 1, 5);
-
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(10);
+        grid.setPadding(new Insets(20, 20, 10, 10));
+        grid.addRow(0, new Label("Ürün Adı:"), adField);
+        grid.addRow(1, new Label("Kategori:"), kategoriCombo);
+        grid.addRow(2, new Label("Marka:"), markaField);
+        grid.addRow(3, new Label("Birim:"), birimField);
+        grid.addRow(4, new Label("Alış Fiyatı:"), alisFiyatiField);
+        grid.addRow(5, new Label("Satış Fiyatı:"), satisFiyatiField);
+        grid.addRow(6, new Label("Stok Miktarı:"), stokMiktariField);
+        grid.addRow(7, new Label("Kritik Stok:"), kritikStokField);
+        grid.addRow(8, new Label("Açıklama:"), aciklamaField);
         dialog.getDialogPane().setContent(grid);
 
-        dialog.setResultConverter(dialogButton -> {
-            if (dialogButton == kaydetButton) {
-                try {
-                    Kategori secilenKategori = kategoriCombo.getValue();
-                    if (secilenKategori == null) {
-                        showError("Hata", "Lütfen bir kategori seçin", "");
-                        return null;
-                    }
-
-                    String ad = adField.getText().trim();
-                    if (ad.isEmpty()) {
-                        showError("Hata", "Lütfen ürün adını girin", "");
-                        return null;
-                    }
-                    
-                    Urun yeniUrun = new Urun();
-                    yeniUrun.setAd(ad);
-                    yeniUrun.setKategoriId(secilenKategori.getId());
-                    yeniUrun.setStokMiktari(Integer.parseInt(stokMiktariField.getText()));
-                    yeniUrun.setMinimumStok(Integer.parseInt(minimumStokField.getText()));
-                    yeniUrun.setBirimFiyat(Double.parseDouble(birimFiyatField.getText()));
-                    yeniUrun.setSonKullanmaTarihi(sktPicker.getValue());
-                    return yeniUrun;
-                } catch (NumberFormatException e) {
-                    showError("Hata", "Lütfen sayısal değerleri doğru formatta girin", e.getMessage());
-                    return null;
-                }
+        // Hatalı girişte pencere kapanmaz, girilen bilgiler korunur
+        Urun yeniUrun = new Urun();
+        dialog.getDialogPane().lookupButton(kaydetButton).addEventFilter(ActionEvent.ACTION, event -> {
+            if (adField.getText() == null || adField.getText().isBlank()) {
+                showError("Eksik bilgi", "Lütfen ürün adını girin");
+                event.consume();
+                return;
             }
-            return null;
+            if (kategoriCombo.getValue() == null) {
+                showError("Eksik bilgi", "Lütfen bir kategori seçin");
+                event.consume();
+                return;
+            }
+            try {
+                yeniUrun.setAlisFiyati(Para.oku(alisFiyatiField.getText()));
+                yeniUrun.setSatisFiyati(Para.oku(satisFiyatiField.getText()));
+                yeniUrun.setStokMiktari(Integer.parseUnsignedInt(stokMiktariField.getText().trim()));
+                yeniUrun.setKritikStok(Integer.parseUnsignedInt(kritikStokField.getText().trim()));
+            } catch (NumberFormatException e) {
+                showError("Hatalı sayı", "Fiyatları 12,50 biçiminde, stok miktarlarını tam sayı olarak girin");
+                event.consume();
+                return;
+            }
+            yeniUrun.setAd(adField.getText().trim());
+            yeniUrun.setKategoriId(kategoriCombo.getValue().getId());
+            yeniUrun.setMarka(bosIseNull(markaField.getText()));
+            yeniUrun.setBirim(bosIseNull(birimField.getText()));
+            yeniUrun.setAciklama(bosIseNull(aciklamaField.getText()));
         });
 
+        dialog.setResultConverter(button -> button == kaydetButton ? yeniUrun : null);
         return dialog;
+    }
+
+    private static String bosIseNull(String metin) {
+        return metin == null || metin.isBlank() ? null : metin.trim();
     }
     
     private void showError(String header, String content) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Hata");
-        alert.setHeaderText(header);
-        alert.setContentText(content);
-        alert.showAndWait();
-    }
-    
-    private void showError(String title, String header, String content) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
         alert.setHeaderText(header);
         alert.setContentText(content);
         alert.showAndWait();

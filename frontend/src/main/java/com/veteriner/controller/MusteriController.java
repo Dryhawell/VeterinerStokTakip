@@ -3,6 +3,7 @@ package com.veteriner.controller;
 import com.veteriner.model.Musteri;
 import com.veteriner.model.Odeme;
 import com.veteriner.service.ApiService;
+import com.veteriner.util.Para;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -124,7 +125,7 @@ public class MusteriController implements Initializable {
 
             return musteri.getAd().toLowerCase().contains(lowerCaseFilter) ||
                    musteri.getSoyad().toLowerCase().contains(lowerCaseFilter) ||
-                   musteri.getTelefon().toLowerCase().contains(lowerCaseFilter) ||
+                   (musteri.getTelefon() != null && musteri.getTelefon().contains(lowerCaseFilter)) ||
                    (musteri.getEmail() != null && musteri.getEmail().toLowerCase().contains(lowerCaseFilter));
         };
     }
@@ -136,7 +137,7 @@ public class MusteriController implements Initializable {
                 updateStatus("Müşteriler yüklendi");
             })
             .exceptionally(e -> {
-                updateStatus("Hata: " + e.getMessage());
+                updateStatus("Hata: " + ApiService.hataMesaji(e));
                 return null;
             });
     }
@@ -162,7 +163,7 @@ public class MusteriController implements Initializable {
         txtTelefon.setText(musteri.getTelefon() != null ? musteri.getTelefon() : "");
         txtEmail.setText(musteri.getEmail() != null ? musteri.getEmail() : "");
         txtAdres.setText(musteri.getAdres() != null ? musteri.getAdres() : "");
-        txtBorc.setText(String.valueOf(musteri.getBorc()));
+        txtBorc.setText(Para.yaz(musteri.getBorc()));
     }
 
     private void loadOdemeler(Integer musteriId) {
@@ -172,12 +173,13 @@ public class MusteriController implements Initializable {
                 odemelerTable.setItems(odemeler);
             })
             .exceptionally(e -> {
-                updateStatus("Ödemeler yüklenirken hata: " + e.getMessage());
+                updateStatus("Ödemeler yüklenirken hata: " + ApiService.hataMesaji(e));
                 return null;
             });
     }
 
     private void clearForm() {
+        musteriTable.getSelectionModel().clearSelection();
         txtAd.clear();
         txtSoyad.clear();
         txtTelefon.clear();
@@ -213,7 +215,7 @@ public class MusteriController implements Initializable {
                     updateStatus("Müşteri başarıyla eklendi");
                 })
                 .exceptionally(e -> {
-                    updateStatus("Hata: " + e.getMessage());
+                    updateStatus("Hata: " + ApiService.hataMesaji(e));
                     return null;
                 });
         } else {
@@ -228,7 +230,7 @@ public class MusteriController implements Initializable {
                     updateStatus("Müşteri başarıyla güncellendi");
                 })
                 .exceptionally(e -> {
-                    updateStatus("Hata: " + e.getMessage());
+                    updateStatus("Hata: " + ApiService.hataMesaji(e));
                     return null;
                 });
         }
@@ -237,7 +239,6 @@ public class MusteriController implements Initializable {
     @FXML
     private void handleIptal() {
         clearForm();
-        musteriTable.getSelectionModel().clearSelection();
     }
 
     @FXML
@@ -247,8 +248,8 @@ public class MusteriController implements Initializable {
     }
 
     private void handleEdit(Musteri musteri) {
-        selectedMusteri = musteri;
-        populateForm(musteri);
+        // Seçim dinleyicisi formu doldurur ve bu müşterinin ödemelerini yükler
+        musteriTable.getSelectionModel().select(musteri);
     }
 
     private void handleDelete(Musteri musteri) {
@@ -269,15 +270,13 @@ public class MusteriController implements Initializable {
         alert.showAndWait().ifPresent(response -> {
             if (response == ButtonType.OK) {
                 apiService.deleteMusteri(musteri.getId())
-                    .thenAccept(success -> {
-                        if (success) {
-                            musteriler.remove(musteri);
-                            clearForm();
-                            updateStatus("Müşteri başarıyla silindi");
-                        }
+                    .thenAccept(_ -> {
+                        musteriler.remove(musteri);
+                        clearForm();
+                        updateStatus("Müşteri başarıyla silindi");
                     })
                     .exceptionally(e -> {
-                        updateStatus("Hata: " + e.getMessage());
+                        updateStatus("Hata: " + ApiService.hataMesaji(e));
                         return null;
                     });
             }
@@ -295,33 +294,35 @@ public class MusteriController implements Initializable {
             return;
         }
 
-        double odemeTutari = Double.parseDouble(txtOdemeTutar.getText());
+        double odemeTutari = Para.oku(txtOdemeTutar.getText());
         String aciklama = txtOdemeAciklama.getText().trim();
 
+        Musteri musteri = selectedMusteri;
         Odeme odeme = new Odeme();
         odeme.setTutar(odemeTutari);
         odeme.setAciklama(aciklama);
-        odeme.setMusteriId(selectedMusteri.getId());
+        odeme.setMusteriId(musteri.getId());
+        btnOdemeAl.setDisable(true); // Çift tıklamada iki kez kaydedilmesin
 
         apiService.createOdeme(odeme)
             .thenAccept(created -> {
-                // Ödemeler listesini günceller
+                musteri.setBorc(Para.yuvarla(musteri.getBorc() - odemeTutari));
+                musteriTable.refresh();
+                btnOdemeAl.setDisable(selectedMusteri == null);
+                updateStatus("Ödeme başarıyla kaydedildi");
+                if (selectedMusteri != musteri) {
+                    return; // Kayıt sürerken başka müşteri seçildi
+                }
                 odemeler.add(0, created); // En başa ekler
 
-                // Müşteri borç bilgisini günceller
-                selectedMusteri.setBorc(selectedMusteri.getBorc() - odemeTutari);
-                int index = musteriler.indexOf(selectedMusteri);
-                musteriler.set(index, selectedMusteri);
-                
                 // Formu temizler
                 txtOdemeTutar.clear();
                 txtOdemeAciklama.clear();
-                txtBorc.setText(String.valueOf(selectedMusteri.getBorc()));
-                
-                updateStatus("Ödeme başarıyla kaydedildi");
+                txtBorc.setText(Para.yaz(musteri.getBorc()));
             })
             .exceptionally(e -> {
-                updateStatus("Hata: " + e.getMessage());
+                btnOdemeAl.setDisable(selectedMusteri == null);
+                updateStatus("Hata: " + ApiService.hataMesaji(e));
                 return null;
             });
     }
@@ -357,7 +358,7 @@ public class MusteriController implements Initializable {
         }
 
         try {
-            double tutar = Double.parseDouble(txtOdemeTutar.getText());
+            double tutar = Para.oku(txtOdemeTutar.getText());
             if (tutar <= 0) {
                 updateStatus("Ödeme tutarı sıfırdan büyük olmalıdır!");
                 return false;
@@ -377,52 +378,6 @@ public class MusteriController implements Initializable {
     private void updateStatus(String message) {
         if (lblStatus != null) {
             lblStatus.setText(message);
-        }
-    }
-
-    // --- FXML'de tanımlı handler'lar için köprü metodları ---
-    // MusteriView.fxml: onAction="#handleMusteriEkle" -> Kaydet ile eşle
-    @FXML
-    private void handleMusteriEkle() {
-        handleKaydet();
-    }
-
-    // MusteriView.fxml: onAction="#handleMusteriGuncelle" -> Seçili müşteri varsa kaydet (güncelle)
-    @FXML
-    private void handleMusteriGuncelle() {
-        if (selectedMusteri != null) {
-            handleKaydet();
-        } else {
-            updateStatus("Güncellemek için bir müşteri seçin!");
-        }
-    }
-
-    // MusteriView.fxml: onAction="#handleMusteriSil" -> Seçili müşteriyi sil
-    @FXML
-    private void handleMusteriSil() {
-        if (selectedMusteri == null) {
-            updateStatus("Silmek için bir müşteri seçin!");
-            return;
-        }
-        handleDelete(selectedMusteri);
-    }
-
-    // MusteriView.fxml: onAction="#handleOdemeEkle" -> Ödeme al ile eşle
-    @FXML
-    private void handleOdemeEkle() {
-        handleOdemeAl();
-    }
-
-    // MusteriView.fxml: onMouseClicked="#handleMusteriSec" -> tablo seçimine köprü (isteğe bağlı)
-    @FXML
-    private void handleMusteriSec() {
-        Musteri m = musteriTable.getSelectionModel().getSelectedItem();
-        if (m != null) {
-            selectedMusteri = m;
-            populateForm(m);
-            loadOdemeler(m.getId());
-            btnOdemeAl.setDisable(false);
-            lblSeciliMusteri.setText(m.getAd() + " " + m.getSoyad());
         }
     }
 }

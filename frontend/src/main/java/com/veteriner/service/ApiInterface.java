@@ -11,42 +11,42 @@ public interface ApiInterface {
     Call<Dashboard> getDashboard();
 
     // Kategori endpoints
-    @GET("kategoriler/")
+    @GET("kategoriler/?limit=100000")
     Call<List<Kategori>> getKategoriler();
 
     @POST("kategoriler/")
     Call<Kategori> createKategori(@Body Kategori kategori);
 
-    @PUT("kategoriler/{id}/")
+    @PUT("kategoriler/{id}")
     Call<Kategori> updateKategori(@Path("id") int id, @Body Kategori kategori);
 
-    @DELETE("kategoriler/{id}/")
+    @DELETE("kategoriler/{id}")
     Call<Void> deleteKategori(@Path("id") int id);
 
     // Ürün endpoints
-    @GET("urunler/")
+    @GET("urunler/?limit=100000")
     Call<List<Urun>> getUrunler();
 
     @POST("urunler/")
     Call<Urun> createUrun(@Body Urun urun);
 
-    @PUT("urunler/{id}/")
+    @PUT("urunler/{id}")
     Call<Urun> updateUrun(@Path("id") int id, @Body Urun urun);
 
-    @DELETE("urunler/{id}/")
+    @DELETE("urunler/{id}")
     Call<Void> deleteUrun(@Path("id") int id);
 
     // Müşteri endpoints
-    @GET("musteriler/")
+    @GET("musteriler/?limit=100000")
     Call<List<Musteri>> getMusteriler();
 
     @POST("musteriler/")
     Call<Musteri> createMusteri(@Body Musteri musteri);
 
-    @PUT("musteriler/{id}/")
+    @PUT("musteriler/{id}")
     Call<Musteri> updateMusteri(@Path("id") int id, @Body Musteri musteri);
 
-    @DELETE("musteriler/{id}/")
+    @DELETE("musteriler/{id}")
     Call<Void> deleteMusteri(@Path("id") int id);
 
     // Satış endpoints
@@ -56,16 +56,13 @@ public interface ApiInterface {
     @POST("satislar/")
     Call<Satis> createSatis(@Body SatisCreate satis);
 
-    @GET("satislar/{id}/")
+    @GET("satislar/{id}")
     Call<Satis> getSatisById(@Path("id") Integer id);
 
     // Ödemeler
-    @GET("odemeler/")
+    @GET("odemeler/?limit=100000")
     Call<List<Odeme>> getOdemeler(@Query("musteri_id") Integer musteriId);
 
     @POST("odemeler/")
     Call<Odeme> createOdeme(@Body Odeme odeme);
-
-    @GET("odemeler/{musteri_id}/")
-    Call<List<Odeme>> getOdemelerByMusteriId(@Path("musteri_id") Integer musteriId);
 }

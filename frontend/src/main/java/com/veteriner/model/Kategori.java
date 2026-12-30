@@ -3,6 +3,7 @@ package com.veteriner.model;
 public class Kategori {
     private Integer id;
     private String ad;
+    private String aciklama;
 
     // Getter ve Setter ekliyoruz
     public Integer getId() {
@@ -19,5 +20,13 @@ public class Kategori {
 
     public void setAd(String ad) {
         this.ad = ad;
+    }
+
+    public String getAciklama() {
+        return aciklama;
+    }
+
+    public void setAciklama(String aciklama) {
+        this.aciklama = aciklama;
     }
 }

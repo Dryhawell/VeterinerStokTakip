@@ -123,7 +123,15 @@ class UrunSatis(BaseModel):
     ad: str
     toplamSatis: int
 
+class KategoriOzet(BaseModel):
+    ad: str
+    urunSayisi: int
+    stokDegeri: float
+
 class DashboardSchema(BaseModel):
+    toplamSatis: float
+    toplamTahsilat: float
+    kategoriOzetleri: List[KategoriOzet]
     toplamBorc: float
     gunlukSatis: float
     aylikSatis: float

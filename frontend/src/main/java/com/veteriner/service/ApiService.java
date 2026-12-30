@@ -1,25 +1,26 @@
 package com.veteriner.service;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.veteriner.model.*;
+import javafx.application.Platform;
 import retrofit2.Call;
-import retrofit2.Retrofit;
-import retrofit2.converter.gson.GsonConverterFactory;
+import retrofit2.Response;
+
 import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import retrofit2.Response;
+import java.util.concurrent.CompletionException;
 
+/**
+ * Backend çağrıları. İstekler arka planda çalışır, sonuçlar JavaFX thread'inde
+ * teslim edilir; bu yüzden thenAccept/exceptionally içinde arayüz güncellenebilir.
+ */
 public class ApiService {
-    private static final String BASE_URL = "http://127.0.0.1:8081";
     private static ApiService instance;
-    private final ApiInterface api;
+    private final ApiInterface api = RetrofitClient.createService(ApiInterface.class);
 
     private ApiService() {
-        Retrofit retrofit = new Retrofit.Builder()
-            .baseUrl(BASE_URL)
-            .addConverterFactory(GsonConverterFactory.create())
-            .build();
-        api = retrofit.create(ApiInterface.class);
     }
 
     public static synchronized ApiService getInstance() {
@@ -30,256 +31,123 @@ public class ApiService {
     }
 
     public CompletableFuture<Dashboard> getDashboard() {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Dashboard> response = api.getDashboard().execute();
-                if (response.isSuccessful()) {
-                    System.out.println("Dashboard response successful: " + response.body());
-                    return response.body();
-                } else {
-                    System.err.println("Dashboard response failed: " + response.code());
-                    return new Dashboard();
-                }
-            } catch (Exception e) {
-                System.err.println("Dashboard request failed: " + e.getMessage());
-                e.printStackTrace();
-                return new Dashboard();
-            }
-        });
+        return istek(api.getDashboard(), "Dashboard verisi alınamadı");
     }
 
     public CompletableFuture<List<Kategori>> getKategoriler() {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<List<Kategori>> response = api.getKategoriler().execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Kategoriler alınamadı");
-            } catch (Exception e) {
-                throw new RuntimeException("Kategoriler alınamadı", e);
-            }
-        });
+        return istek(api.getKategoriler(), "Kategoriler alınamadı");
     }
 
     public CompletableFuture<Kategori> createKategori(Kategori kategori) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Kategori> response = api.createKategori(kategori).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Kategori eklenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("Kategori eklenemedi", e);
-            }
-        });
+        return istek(api.createKategori(kategori), "Kategori eklenemedi");
     }
 
     public CompletableFuture<Kategori> updateKategori(Integer id, Kategori kategori) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Kategori> response = api.updateKategori(id, kategori).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Kategori güncellenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("Kategori güncellenemedi", e);
-            }
-        });
+        return istek(api.updateKategori(id, kategori), "Kategori güncellenemedi");
     }
 
     public CompletableFuture<Void> deleteKategori(Integer id) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Void> response = api.deleteKategori(id).execute();
-                if (response.isSuccessful()) {
-                    return null;
-                }
-                throw new RuntimeException("Kategori silinemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("Kategori silinemedi", e);
-            }
-        });
+        return istek(api.deleteKategori(id), "Kategori silinemedi");
     }
 
     public CompletableFuture<List<Urun>> getUrunler() {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<List<Urun>> response = api.getUrunler().execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("?r?nler al?namad?");
-            } catch (Exception e) {
-                throw new RuntimeException("?r?nler al?namad?", e);
-            }
-        });
+        return istek(api.getUrunler(), "Ürünler alınamadı");
     }
 
     public CompletableFuture<Urun> createUrun(Urun urun) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Urun> response = api.createUrun(urun).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("?r?n eklenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("?r?n eklenemedi", e);
-            }
-        });
+        return istek(api.createUrun(urun), "Ürün eklenemedi");
     }
 
     public CompletableFuture<Urun> updateUrun(Integer id, Urun urun) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Urun> response = api.updateUrun(id, urun).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("?r?n g?ncellenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("?r?n g?ncellenemedi", e);
-            }
-        });
+        return istek(api.updateUrun(id, urun), "Ürün güncellenemedi");
     }
 
     public CompletableFuture<Void> deleteUrun(Integer id) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Void> response = api.deleteUrun(id).execute();
-                if (response.isSuccessful()) {
-                    return null;
-                }
-                throw new RuntimeException("?r?n silinemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("?r?n silinemedi", e);
-            }
-        });
+        return istek(api.deleteUrun(id), "Ürün silinemedi");
     }
 
     public CompletableFuture<List<Musteri>> getMusteriler() {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<List<Musteri>> response = api.getMusteriler().execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("M??teriler al?namad?");
-            } catch (Exception e) {
-                throw new RuntimeException("M??teriler al?namad?", e);
-            }
-        });
+        return istek(api.getMusteriler(), "Müşteriler alınamadı");
     }
 
     public CompletableFuture<Musteri> createMusteri(Musteri musteri) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Musteri> response = api.createMusteri(musteri).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("M??teri eklenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("M??teri eklenemedi", e);
-            }
-        });
+        return istek(api.createMusteri(musteri), "Müşteri eklenemedi");
     }
 
     public CompletableFuture<Musteri> updateMusteri(Integer id, Musteri musteri) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Musteri> response = api.updateMusteri(id, musteri).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("M??teri g?ncellenemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("M??teri g?ncellenemedi", e);
-            }
-        });
+        return istek(api.updateMusteri(id, musteri), "Müşteri güncellenemedi");
     }
 
-    public CompletableFuture<Boolean> deleteMusteri(Integer id) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Void> response = api.deleteMusteri(id).execute();
-                return response.isSuccessful();
-            } catch (Exception e) {
-                throw new RuntimeException("M??teri silinemedi", e);
-            }
-        });
+    public CompletableFuture<Void> deleteMusteri(Integer id) {
+        return istek(api.deleteMusteri(id), "Müşteri silinemedi");
     }
 
     public CompletableFuture<List<Satis>> getSatislar() {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<List<Satis>> response = api.getSatislar().execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Sat??lar al?namad?");
-            } catch (Exception e) {
-                throw new RuntimeException("Sat??lar al?namad?", e);
-            }
-        });
+        return istek(api.getSatislar(), "Satışlar alınamadı");
     }
 
     public CompletableFuture<Satis> createSatis(SatisCreate satisCreate) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Satis> response = api.createSatis(satisCreate).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Sat?? kaydedilemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("Sat?? kaydedilemedi", e);
-            }
-        });
+        return istek(api.createSatis(satisCreate), "Satış kaydedilemedi");
     }
 
     public CompletableFuture<Satis> getSatisById(Integer id) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<Satis> response = api.getSatisById(id).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("Sat?? bulunamad?");
-            } catch (Exception e) {
-                throw new RuntimeException("Sat?? bulunamad?", e);
-            }
-        });
+        return istek(api.getSatisById(id), "Satış bulunamadı");
     }
 
     public CompletableFuture<List<Odeme>> getOdemeler(Integer musteriId) {
-        return CompletableFuture.supplyAsync(() -> {
-            try {
-                Response<List<Odeme>> response = api.getOdemelerByMusteriId(musteriId).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("?demeler al?namad?");
-            } catch (Exception e) {
-                throw new RuntimeException("?demeler al?namad?", e);
-            }
-        });
+        return istek(api.getOdemeler(musteriId), "Ödemeler alınamadı");
     }
 
     public CompletableFuture<Odeme> createOdeme(Odeme odeme) {
-        return CompletableFuture.supplyAsync(() -> {
+        return istek(api.createOdeme(odeme), "Ödeme kaydedilemedi");
+    }
+
+    /** CompletableFuture'ın sardığı hatadan kullanıcıya gösterilecek mesajı çıkarır. */
+    public static String hataMesaji(Throwable hata) {
+        while (hata instanceof CompletionException && hata.getCause() != null) {
+            hata = hata.getCause();
+        }
+        return hata.getMessage() != null ? hata.getMessage() : hata.toString();
+    }
+
+    private <T> CompletableFuture<T> istek(Call<T> call, String hataBasligi) {
+        CompletableFuture<T> sonuc = new CompletableFuture<>();
+        CompletableFuture.runAsync(() -> {
             try {
-                Response<Odeme> response = api.createOdeme(odeme).execute();
-                if (response.isSuccessful()) {
-                    return response.body();
-                }
-                throw new RuntimeException("?deme kaydedilemedi");
-            } catch (Exception e) {
-                throw new RuntimeException("?deme kaydedilemedi", e);
+                T yanit = calistir(call, hataBasligi);
+                Platform.runLater(() -> sonuc.complete(yanit));
+            } catch (ApiException e) {
+                Platform.runLater(() -> sonuc.completeExceptionally(e));
             }
         });
+        return sonuc;
+    }
+
+    private <T> T calistir(Call<T> call, String hataBasligi) {
+        try {
+            Response<T> response = call.execute();
+            if (response.isSuccessful()) {
+                return response.body();
+            }
+            throw new ApiException(hataBasligi + ": " + hataDetayi(response), null);
+        } catch (IOException e) {
+            throw new ApiException(hataBasligi + ": Sunucuya bağlanılamadı. Backend'in çalıştığından emin olun.", e);
+        } catch (ApiException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            throw new ApiException(hataBasligi + ": Sunucudan beklenmeyen bir yanıt geldi.", e);
+        }
+    }
+
+    // Backend hataları {"detail": "..."} biçiminde döner; doğrulama hatalarında detail bir listedir
+    private String hataDetayi(Response<?> response) {
+        String varsayilan = "Sunucu hatası (" + response.code() + ")";
+        try {
+            JsonObject govde = RetrofitClient.GSON.fromJson(response.errorBody().string(), JsonObject.class);
+            JsonElement detay = govde != null ? govde.get("detail") : null;
+            return detay != null && detay.isJsonPrimitive() ? detay.getAsString() : varsayilan;
+        } catch (IOException | RuntimeException e) {
+            return varsayilan;
+        }
     }
 }

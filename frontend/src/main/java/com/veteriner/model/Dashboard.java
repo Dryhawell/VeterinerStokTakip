@@ -1,17 +1,43 @@
 package com.veteriner.model;
 
+import com.google.gson.annotations.SerializedName;
 import java.util.List;
 
 public class Dashboard {
+    @SerializedName("gunlukSatis")
     private double gunlukSatis;
+    @SerializedName("aylikSatis")
     private double aylikSatis;
+    @SerializedName("toplamBorc")
     private double toplamBorc;
+    @SerializedName("toplamSatis")
+    private double toplamSatis;
+    @SerializedName("toplamTahsilat")
+    private double toplamTahsilat;
+    @SerializedName("kategoriOzetleri")
+    private List<KategoriOzet> kategoriOzetleri;
+    @SerializedName("kritikUrunler")
     private List<KritikUrun> kritikUrunler;
+    @SerializedName("borcluMusteriler")
     private List<BorcluMusteri> borcluMusteriler;
+    @SerializedName("sonSatislar")
     private List<SatisOzet> sonSatislar;
+    @SerializedName("enCokSatilanUrunler")
     private List<UrunSatis> enCokSatilanUrunler;
 
     // Getters ve Setters
+    public double getToplamSatis() {
+        return toplamSatis;
+    }
+
+    public double getToplamTahsilat() {
+        return toplamTahsilat;
+    }
+
+    public List<KategoriOzet> getKategoriOzetleri() {
+        return kategoriOzetleri;
+    }
+
     public double getGunlukSatis() {
         return gunlukSatis;
     }
@@ -72,6 +98,7 @@ public class Dashboard {
     public static class KritikUrun {
         private String ad;
         private int stok;
+        @SerializedName("kritikStok")
         private int kritikStok;
 
         public String getAd() {
@@ -100,15 +127,12 @@ public class Dashboard {
     }
 
     public static class BorcluMusteri {
-        private String adSoyad;
+        private String ad;
+        private String soyad;
         private double borc;
 
         public String getAdSoyad() {
-            return adSoyad;
-        }
-
-        public void setAdSoyad(String adSoyad) {
-            this.adSoyad = adSoyad;
+            return ad + " " + soyad;
         }
 
         public double getBorc() {
@@ -122,7 +146,9 @@ public class Dashboard {
 
     public static class SatisOzet {
         private String tarih;
+        @SerializedName("toplamTutar")
         private double toplamTutar;
+        @SerializedName("musteriAdi")
         private String musteriAdi;
 
         public String getTarih() {
@@ -152,6 +178,7 @@ public class Dashboard {
 
     public static class UrunSatis {
         private String ad;
+        @SerializedName("toplamSatis")
         private int toplamSatis;
 
         public String getAd() {

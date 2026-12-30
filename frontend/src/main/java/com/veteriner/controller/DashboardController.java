@@ -6,7 +6,12 @@ import javafx.scene.control.ListView;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.cell.PropertyValueFactory;
 import com.veteriner.MainApp;
+import com.veteriner.model.KategoriOzet;
 import com.veteriner.service.ApiService;
 import javafx.application.Platform;
 import java.text.NumberFormat;
@@ -23,6 +28,24 @@ public class DashboardController {
     private Label toplamBorcLabel;
     
     @FXML
+    private Label toplamSatisLabel;
+
+    @FXML
+    private Label toplamTahsilatLabel;
+
+    @FXML
+    private TableView<KategoriOzet> kategoriTable;
+
+    @FXML
+    private TableColumn<KategoriOzet, String> kategoriAdColumn;
+
+    @FXML
+    private TableColumn<KategoriOzet, Integer> urunSayisiColumn;
+
+    @FXML
+    private TableColumn<KategoriOzet, Double> stokDegeriColumn;
+
+    @FXML
     private ListView<String> kritikStokListView;
     
     @FXML
@@ -35,6 +58,17 @@ public class DashboardController {
 
     @FXML
     private void initialize() {
+        kategoriAdColumn.setCellValueFactory(new PropertyValueFactory<>("ad"));
+        urunSayisiColumn.setCellValueFactory(new PropertyValueFactory<>("urunSayisi"));
+        stokDegeriColumn.setCellValueFactory(new PropertyValueFactory<>("stokDegeri"));
+        stokDegeriColumn.setCellFactory(_ -> new TableCell<>() {
+            @Override
+            protected void updateItem(Double item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : currencyFormatter.format(item));
+            }
+        });
+
         // İlk yükleme
         refreshDashboard();
     }
@@ -63,6 +97,16 @@ public class DashboardController {
                     aylikSatisLabel.setText(currencyFormatter.format(dashboard.getAylikSatis()));
                     toplamBorcLabel.setText(currencyFormatter.format(dashboard.getToplamBorc()));
                     
+                    toplamSatisLabel.setText(currencyFormatter.format(dashboard.getToplamSatis()));
+                    toplamTahsilatLabel.setText(currencyFormatter.format(dashboard.getToplamTahsilat()));
+                    kategoriTable.getItems().setAll(dashboard.getKategoriOzetleri());
+
+                    // Borçlu müşteriler listesini güncelle
+                    borcluMusterilerListView.getItems().clear();
+                    dashboard.getBorcluMusteriler().forEach(musteri ->
+                        borcluMusterilerListView.getItems().add(
+                            musteri.getAdSoyad() + " - " + currencyFormatter.format(musteri.getBorc())));
+
                     // Kritik stok listesini güncelle
                     kritikStokListView.getItems().clear();
                     dashboard.getKritikUrunler().forEach(urun -> {
@@ -97,7 +141,7 @@ public class DashboardController {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle("Dashboard Hatası");
                     alert.setHeaderText("Dashboard verisi alınamadı");
-                    alert.setContentText(e.getMessage());
+                    alert.setContentText(ApiService.hataMesaji(e));
                     alert.showAndWait();
                 }
             }))
@@ -107,7 +151,7 @@ public class DashboardController {
                     Alert alert = new Alert(Alert.AlertType.ERROR);
                     alert.setTitle("Dashboard Hatası");
                     alert.setHeaderText("Dashboard verisi alınamadı");
-                    alert.setContentText(e.getMessage());
+                    alert.setContentText(ApiService.hataMesaji(e));
                     alert.showAndWait();
                 });
                 return null;

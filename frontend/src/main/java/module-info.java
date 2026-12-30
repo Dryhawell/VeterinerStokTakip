@@ -3,6 +3,7 @@ module com.veteriner {
     requires javafx.controls;
     requires javafx.fxml;
     requires retrofit2;
+    requires okhttp3;
     requires com.google.gson;
     requires java.sql;
     requires retrofit2.converter.gson;

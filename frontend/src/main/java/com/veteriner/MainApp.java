@@ -1,12 +1,12 @@
 package com.veteriner;
 
-import com.veteriner.controller.DashboardController;
 import com.veteriner.controller.RootLayoutController;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.AnchorPane;
 import javafx.stage.Stage;
 
 public class MainApp extends Application {
@@ -41,61 +41,36 @@ public class MainApp extends Application {
     }
 
     public void showDashboardView() {
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            loader.setLocation(MainApp.class.getResource("/fxml/DashboardView.fxml"));
-            AnchorPane dashboardView = (AnchorPane) loader.load();
-            rootLayout.setCenter(dashboardView);
-            
-            DashboardController controller = loader.getController();
-            // controller.setMainApp(this); // Şayet controller'a MainApp referansı gerekirse diye ekledim :)
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        ekranGoster("/fxml/DashboardView.fxml");
     }
 
     public void showKategoriView() {
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            // Resource adı KategoriView.fxml değil, Kategoriler.fxml
-            loader.setLocation(MainApp.class.getResource("/fxml/Kategoriler.fxml"));
-            AnchorPane kategoriView = (AnchorPane) loader.load();
-            rootLayout.setCenter(kategoriView);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        ekranGoster("/fxml/Kategoriler.fxml");
     }
 
     public void showUrunView() {
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            loader.setLocation(MainApp.class.getResource("/fxml/UrunView.fxml"));
-            AnchorPane urunView = (AnchorPane) loader.load();
-            rootLayout.setCenter(urunView);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        ekranGoster("/fxml/UrunListesi.fxml");
     }
 
     public void showMusteriView() {
-        try {
-            FXMLLoader loader = new FXMLLoader();
-            loader.setLocation(MainApp.class.getResource("/fxml/MusteriView.fxml"));
-            AnchorPane musteriView = (AnchorPane) loader.load();
-            rootLayout.setCenter(musteriView);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        ekranGoster("/fxml/MusteriView.fxml");
     }
 
     public void showSatisView() {
+        ekranGoster("/fxml/SatisView.fxml");
+    }
+
+    private void ekranGoster(String fxml) {
         try {
-            FXMLLoader loader = new FXMLLoader();
-            loader.setLocation(MainApp.class.getResource("/fxml/SatisView.fxml"));
-            AnchorPane satisView = (AnchorPane) loader.load();
-            rootLayout.setCenter(satisView);
+            Parent ekran = FXMLLoader.load(MainApp.class.getResource(fxml));
+            rootLayout.setCenter(ekran);
         } catch (Exception e) {
             e.printStackTrace();
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Hata");
+            alert.setHeaderText("Ekran açılamadı");
+            alert.setContentText(fxml);
+            alert.showAndWait();
         }
     }
 

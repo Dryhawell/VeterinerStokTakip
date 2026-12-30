@@ -89,3 +89,17 @@
     -fx-text-fill: #f44336;
     color: #f44336;
 }
+
+.page-title, .view-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.total-value {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.secondary-button {
+    -fx-background-color: #757575;
+}

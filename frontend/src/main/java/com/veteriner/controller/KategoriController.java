@@ -83,7 +83,7 @@ public class KategoriController {
             });
         }).exceptionally(throwable -> {
             javafx.application.Platform.runLater(() -> {
-                showError("Kategoriler yüklenirken bir hata oluştu", throwable.getMessage());
+                showError("Kategoriler yüklenirken bir hata oluştu", ApiService.hataMesaji(throwable));
             });
             return null;
         });
@@ -130,7 +130,7 @@ public class KategoriController {
                     });
                 }).exceptionally(throwable -> {
                     javafx.application.Platform.runLater(() -> {
-                        showError("Kategori eklenirken bir hata oluştu", throwable.getMessage());
+                        showError("Kategori eklenirken bir hata oluştu", ApiService.hataMesaji(throwable));
                     });
                     return null;
                 });
@@ -170,6 +170,7 @@ public class KategoriController {
                 Kategori guncelKategori = new Kategori();
                 guncelKategori.setId(kategori.getId());
                 guncelKategori.setAd(yeniAd.trim());
+                guncelKategori.setAciklama(kategori.getAciklama());
                 
                 apiService.updateKategori(kategori.getId(), guncelKategori).thenAccept(response -> {
                     javafx.application.Platform.runLater(() -> {
@@ -179,7 +180,7 @@ public class KategoriController {
                     });
                 }).exceptionally(throwable -> {
                     javafx.application.Platform.runLater(() -> {
-                        showError("Kategori güncellenirken bir hata oluştu", throwable.getMessage());
+                        showError("Kategori güncellenirken bir hata oluştu", ApiService.hataMesaji(throwable));
                     });
                     return null;
                 });
@@ -202,7 +203,7 @@ public class KategoriController {
                 });
             }).exceptionally(throwable -> {
                 javafx.application.Platform.runLater(() -> {
-                    showError("Kategori silinirken bir hata oluştu", throwable.getMessage());
+                    showError("Kategori silinirken bir hata oluştu", ApiService.hataMesaji(throwable));
                 });
                 return null;
             });

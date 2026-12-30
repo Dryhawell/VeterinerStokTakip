@@ -175,13 +175,6 @@ def update_kategori(kategori_id: int, kategori: schemas.KategoriCreate, db: Sess
     if db_kategori is None:
         raise HTTPException(status_code=404, detail='Kategori bulunamadı')
     
-    # İlişkili kayıtları kontrol ediliyor
-    if len(db_kategori.urunler) > 0:
-        raise HTTPException(
-            status_code=400, 
-            detail='Bu kategoriye ait ürünler bulunmaktadır. Önce ürünleri başka kategoriye taşıyın.'
-        )
-    
     for key, value in kategori.dict().items():
         setattr(db_kategori, key, value)
     
@@ -536,7 +529,28 @@ def get_dashboard(db: Session = Depends(get_db)):
         models.Musteri.borc > 0
     ).order_by(models.Musteri.borc.desc()).limit(10).all()
     
+    # Genel toplamlar
+    toplam_satis = db.query(func.sum(models.Satis.toplam_tutar)).scalar() or 0
+    # Tahsilat: satış anında ödenenler + sonradan alınan ödemeler
+    toplam_tahsilat = (
+        (db.query(func.sum(models.Satis.odenen_tutar)).scalar() or 0)
+        + (db.query(func.sum(models.Odeme.tutar)).scalar() or 0)
+    )
+    
+    # Kategori bazında ürün sayısı ve alış fiyatı üzerinden stok değeri
+    kategori_ozetleri = db.query(
+        models.Kategori.ad,
+        func.count(models.Urun.id),
+        func.coalesce(func.sum(models.Urun.stok_miktari * models.Urun.alis_fiyati), 0)
+    ).outerjoin(models.Urun).group_by(models.Kategori.id).order_by(models.Kategori.ad).all()
+    
     return {
+        'toplamSatis': toplam_satis,
+        'toplamTahsilat': toplam_tahsilat,
+        'kategoriOzetleri': [
+            {'ad': ad, 'urunSayisi': urun_sayisi, 'stokDegeri': stok_degeri}
+            for ad, urun_sayisi, stok_degeri in kategori_ozetleri
+        ],
         'kritikUrunler': [
             {
                 'id': urun.id,

@@ -1,5 +1,6 @@
 package com.veteriner.model;
 
+import com.google.gson.annotations.SerializedName;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -8,6 +9,7 @@ public class Satis {
     private Integer musteriId;
     private Double toplamTutar;
     private LocalDateTime tarih;
+    @SerializedName("detaylar")
     private List<SatisDetay> satisDetaylari;
 
     // Getter ve Setter ekliyom
