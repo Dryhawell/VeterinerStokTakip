@@ -52,6 +52,10 @@ public class MainApp extends Application {
         ekranGoster("/fxml/UrunListesi.fxml");
     }
 
+    public void showStokHareketleriView() {
+        ekranGoster("/fxml/StokHareketleri.fxml");
+    }
+
     public void showMusteriView() {
         ekranGoster("/fxml/MusteriView.fxml");
     }

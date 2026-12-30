@@ -47,7 +47,7 @@
         <!-- Alt Kartlar -->
         <HBox spacing="20">
             <!-- Kategori Özeti -->
-            <VBox spacing="10" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
+            <VBox spacing="10" prefWidth="390" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
                 <Label text="Kategori Özeti" style="-fx-font-size: 16px; -fx-font-weight: bold" />
                 <TableView fx:id="kategoriTable" VBox.vgrow="ALWAYS">
                     <columns>
@@ -59,13 +59,19 @@
             </VBox>
 
             <!-- Kritik Stok Uyarıları -->
-            <VBox spacing="10" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
-                <Label text="Kritik Stok Uyarıları" style="-fx-font-size: 16px; -fx-font-weight: bold" />
+            <VBox spacing="10" prefWidth="220" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
+                <Label text="Kritik Stok" style="-fx-font-size: 16px; -fx-font-weight: bold" />
                 <ListView fx:id="kritikStokListView" VBox.vgrow="ALWAYS" />
             </VBox>
 
+            <!-- Son Kullanma Tarihi Uyarıları -->
+            <VBox spacing="10" prefWidth="270" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
+                <Label text="Son Kullanma Tarihi (30 gün)" style="-fx-font-size: 16px; -fx-font-weight: bold" />
+                <ListView fx:id="sktListView" VBox.vgrow="ALWAYS" />
+            </VBox>
+
             <!-- Borçlu Müşteriler -->
-            <VBox spacing="10" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
+            <VBox spacing="10" prefWidth="220" VBox.vgrow="ALWAYS" HBox.hgrow="ALWAYS" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
                 <Label text="Borçlu Müşteriler" style="-fx-font-size: 16px; -fx-font-weight: bold" />
                 <ListView fx:id="borcluMusterilerListView" VBox.vgrow="ALWAYS" />
             </VBox>
@@ -74,9 +80,9 @@
         <!-- Satışlar Grafiği -->
         <VBox spacing="10" style="-fx-background-color: white; -fx-padding: 15; -fx-background-radius: 5; -fx-border-color: #ddd; -fx-border-radius: 5;">
             <Label text="Son Satışlar" style="-fx-font-size: 16px; -fx-font-weight: bold" />
-            <BarChart fx:id="satislarChart" categoryGap="10" prefHeight="300">
+            <BarChart fx:id="satislarChart" categoryGap="10" prefHeight="300" animated="false">
                 <xAxis>
-                    <CategoryAxis side="BOTTOM" />
+                    <CategoryAxis side="BOTTOM" animated="false" />
                 </xAxis>
                 <yAxis>
                     <NumberAxis side="LEFT" />

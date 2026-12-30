@@ -77,7 +77,7 @@ public class SatisController implements Initializable {
         cmbUrun.setConverter(new StringConverter<Urun>() {
             @Override
             public String toString(Urun urun) {
-                return urun != null ? urun.getAd() + " (" + urun.getStokMiktari() + " " + (urun.getBirim() != null ? urun.getBirim() : "adet") + ")" : "";
+                return urun != null ? urun.getAd() + " (" + urun.getSatilabilirStok() + " " + (urun.getBirim() != null ? urun.getBirim() : "adet") + ")" : "";
             }
 
             @Override
@@ -181,8 +181,8 @@ public class SatisController implements Initializable {
         double birimFiyat = urun.getSatisFiyati();
 
         // Stok kontrolü
-        if (miktar > urun.getStokMiktari()) {
-            updateStatus("Stok yetersiz. Mevcut stok: " + urun.getStokMiktari());
+        if (miktar > urun.getSatilabilirStok()) {
+            updateStatus("Stok yetersiz. Satılabilir stok: " + urun.getSatilabilirStok());
             return;
         }
 
@@ -191,7 +191,7 @@ public class SatisController implements Initializable {
         for (SepetItem item : sepetItems) {
             if (item.getUrun().getId().equals(urun.getId())) {
                 int yeniMiktar = item.getMiktar() + miktar;
-                if (yeniMiktar > urun.getStokMiktari()) {
+                if (yeniMiktar > urun.getSatilabilirStok()) {
                     updateStatus("Toplam miktar stok miktarını aşıyor");
                     return;
                 }

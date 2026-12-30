@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/22"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.veteriner.controller.StokHareketController"
+      spacing="20.0">
+
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+
+    <HBox spacing="20.0" alignment="CENTER_LEFT">
+        <Label text="Stok Hareketleri" styleClass="page-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="aramaField" promptText="Ürün ara..." prefWidth="200.0"/>
+    </HBox>
+
+    <TableView fx:id="hareketTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="tarihColumn" text="Tarih" prefWidth="150.0"/>
+            <TableColumn fx:id="urunColumn" text="Ürün" prefWidth="250.0"/>
+            <TableColumn fx:id="turColumn" text="İşlem" prefWidth="100.0"/>
+            <TableColumn fx:id="miktarColumn" text="Miktar" prefWidth="100.0"/>
+            <TableColumn fx:id="sktColumn" text="Son Kullanma" prefWidth="130.0"/>
+            <TableColumn fx:id="aciklamaColumn" text="Açıklama" prefWidth="350.0"/>
+        </columns>
+        <placeholder>
+            <Label text="Henüz stok hareketi yok"/>
+        </placeholder>
+    </TableView>
+
+    <Label fx:id="lblStatus"/>
+</VBox>

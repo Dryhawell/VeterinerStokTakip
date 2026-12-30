@@ -4,6 +4,7 @@ import com.veteriner.model.Urun;
 import com.veteriner.model.Kategori;
 import com.veteriner.service.ApiService;
 import com.veteriner.util.Para;
+import com.veteriner.util.Tarih;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
@@ -15,6 +16,8 @@ import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.util.Optional;
 
 public class UrunController {
@@ -41,6 +44,9 @@ public class UrunController {
     
     @FXML
     private TableColumn<Urun, Double> satisFiyatiColumn;
+    
+    @FXML
+    private TableColumn<Urun, LocalDate> enYakinSktColumn;
     
     @FXML
     private TableColumn<Urun, Void> islemlerColumn;
@@ -74,15 +80,25 @@ public class UrunController {
         kritikStokColumn.setCellValueFactory(new PropertyValueFactory<>("kritikStok"));
         satisFiyatiColumn.setCellValueFactory(new PropertyValueFactory<>("satisFiyati"));
         
+        enYakinSktColumn.setCellValueFactory(new PropertyValueFactory<>("enYakinSkt"));
+        enYakinSktColumn.setCellFactory(Tarih.sktHucresi());
+        
         // İşlemler için butonlar
         islemlerColumn.setCellFactory(_ -> new TableCell<>() {
+            private final Button stokBtn = new Button("Stok");
             private final Button duzenleBtn = new Button("Düzenle");
             private final Button silBtn = new Button("Sil");
-            private final HBox buttons = new HBox(5, duzenleBtn, silBtn);
+            private final HBox buttons = new HBox(5, stokBtn, duzenleBtn, silBtn);
             
             {
                 duzenleBtn.getStyleClass().add("edit-button");
                 silBtn.getStyleClass().add("delete-button");
+                
+                stokBtn.setOnAction(_ -> {
+                    Urun urun = getTableView().getItems().get(getIndex());
+                    new StokDialog(urun, getClass().getResource("/styles/styles.css").toExternalForm()).showAndWait();
+                    loadUrunler();
+                });
                 
                 duzenleBtn.setOnAction(_ -> {
                     Urun urun = getTableView().getItems().get(getIndex());
@@ -249,7 +265,8 @@ public class UrunController {
         dialog.setHeaderText(urun == null ? "Yeni ürün ekle" : "Ürün bilgilerini düzenle");
 
         ButtonType kaydetButton = new ButtonType("Kaydet", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(kaydetButton, ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().addAll(kaydetButton,
+            new ButtonType("İptal", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         TextField adField = new TextField();
         ComboBox<Kategori> kategoriCombo = new ComboBox<>(kategoriler);
@@ -273,6 +290,7 @@ public class UrunController {
         TextField satisFiyatiField = new TextField();
         satisFiyatiField.setPromptText("0,00");
         TextField stokMiktariField = new TextField();
+        DatePicker sktPicker = Tarih.secici(null);
         TextField kritikStokField = new TextField();
         TextField aciklamaField = new TextField();
 
@@ -286,7 +304,6 @@ public class UrunController {
             birimField.setText(urun.getBirim());
             alisFiyatiField.setText(Para.yaz(urun.getAlisFiyati()));
             satisFiyatiField.setText(Para.yaz(urun.getSatisFiyati()));
-            stokMiktariField.setText(urun.getStokMiktari().toString());
             kritikStokField.setText(urun.getKritikStok().toString());
             aciklamaField.setText(urun.getAciklama());
         }
@@ -301,9 +318,14 @@ public class UrunController {
         grid.addRow(3, new Label("Birim:"), birimField);
         grid.addRow(4, new Label("Alış Fiyatı:"), alisFiyatiField);
         grid.addRow(5, new Label("Satış Fiyatı:"), satisFiyatiField);
-        grid.addRow(6, new Label("Stok Miktarı:"), stokMiktariField);
-        grid.addRow(7, new Label("Kritik Stok:"), kritikStokField);
-        grid.addRow(8, new Label("Açıklama:"), aciklamaField);
+        grid.addRow(6, new Label("Kritik Stok:"), kritikStokField);
+        grid.addRow(7, new Label("Açıklama:"), aciklamaField);
+        if (urun == null) {
+            grid.addRow(8, new Label("Eldeki Stok:"), stokMiktariField);
+            grid.addRow(9, new Label("Son Kullanma:"), sktPicker);
+        } else {
+            grid.add(new Label("Stok, listedeki \"Stok\" butonundan değiştirilir."), 0, 8, 2, 1);
+        }
         dialog.getDialogPane().setContent(grid);
 
         // Hatalı girişte pencere kapanmaz, girilen bilgiler korunur
@@ -322,10 +344,17 @@ public class UrunController {
             try {
                 yeniUrun.setAlisFiyati(Para.oku(alisFiyatiField.getText()));
                 yeniUrun.setSatisFiyati(Para.oku(satisFiyatiField.getText()));
-                yeniUrun.setStokMiktari(Integer.parseUnsignedInt(stokMiktariField.getText().trim()));
+                if (urun == null) {
+                    yeniUrun.setStokMiktari(Integer.parseUnsignedInt(stokMiktariField.getText().trim()));
+                    yeniUrun.setSonKullanmaTarihi(Tarih.oku(sktPicker));
+                }
                 yeniUrun.setKritikStok(Integer.parseUnsignedInt(kritikStokField.getText().trim()));
             } catch (NumberFormatException e) {
                 showError("Hatalı sayı", "Fiyatları 12,50 biçiminde, stok miktarlarını tam sayı olarak girin");
+                event.consume();
+                return;
+            } catch (DateTimeException e) {
+                showError("Hatalı tarih", "Son kullanma tarihini gg.aa.yyyy biçiminde girin, örn. 31.12.2027");
                 event.consume();
                 return;
             }

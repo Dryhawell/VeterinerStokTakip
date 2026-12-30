@@ -1,6 +1,7 @@
 package com.veteriner.service;
 
 import com.veteriner.model.*;
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.http.*;
 import java.util.List;
@@ -35,6 +36,27 @@ public interface ApiInterface {
 
     @DELETE("urunler/{id}")
     Call<Void> deleteUrun(@Path("id") int id);
+
+    // Stok endpoints
+    @GET("urunler/{id}/partiler")
+    Call<List<Parti>> getPartiler(@Path("id") int urunId);
+
+    @POST("stok-girisi/")
+    Call<Parti> createStokGirisi(@Body StokGirisi giris);
+
+    @POST("stok-cikisi/")
+    Call<Parti> createStokCikisi(@Body StokCikisi cikis);
+
+    @GET("stok-hareketleri/?limit=100000")
+    Call<List<StokHareketi>> getStokHareketleri();
+
+    @GET("uyarilar/")
+    Call<UyariResponse> getUyarilar();
+
+    // Raporlar
+    @GET("raporlar/{tur}")
+    Call<ResponseBody> getRapor(@Path("tur") String tur, @Query("bicim") String bicim,
+                                @Query("baslangic") String baslangic, @Query("bitis") String bitis);
 
     // Müşteri endpoints
     @GET("musteriler/?limit=100000")

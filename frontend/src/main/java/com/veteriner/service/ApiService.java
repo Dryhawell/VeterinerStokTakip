@@ -8,6 +8,8 @@ import retrofit2.Call;
 import retrofit2.Response;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -64,6 +66,40 @@ public class ApiService {
 
     public CompletableFuture<Void> deleteUrun(Integer id) {
         return istek(api.deleteUrun(id), "Ürün silinemedi");
+    }
+
+    public CompletableFuture<List<Parti>> getPartiler(Integer urunId) {
+        return istek(api.getPartiler(urunId), "Partiler alınamadı");
+    }
+
+    public CompletableFuture<Parti> createStokGirisi(StokGirisi giris) {
+        return istek(api.createStokGirisi(giris), "Stok girişi yapılamadı");
+    }
+
+    public CompletableFuture<Parti> createStokCikisi(StokCikisi cikis) {
+        return istek(api.createStokCikisi(cikis), "Stoktan düşülemedi");
+    }
+
+    public CompletableFuture<List<StokHareketi>> getStokHareketleri() {
+        return istek(api.getStokHareketleri(), "Stok hareketleri alınamadı");
+    }
+
+    public CompletableFuture<UyariResponse> getUyarilar() {
+        return istek(api.getUyarilar(), "Uyarılar alınamadı");
+    }
+
+    /** Tarihler null ise backend içinde bulunulan ayı kullanır. */
+    public CompletableFuture<byte[]> getRapor(String tur, String bicim, LocalDate baslangic, LocalDate bitis) {
+        return istek(api.getRapor(tur, bicim,
+                baslangic != null ? baslangic.toString() : null,
+                bitis != null ? bitis.toString() : null), "Rapor oluşturulamadı")
+            .thenApply(govde -> {
+                try {
+                    return govde.bytes();
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
     }
 
     public CompletableFuture<List<Musteri>> getMusteriler() {

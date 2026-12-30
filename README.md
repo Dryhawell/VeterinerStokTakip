@@ -75,8 +75,19 @@ Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasınd
 - `POST /satislar/` - Yeni satış kaydı
 - `GET /satislar/{id}` - Satış detayı
 
+### Stok
+- `GET /urunler/{id}/partiler` - Ürünün eldeki partileri
+- `POST /stok-girisi/` - Yeni parti ekle
+- `POST /stok-cikisi/` - Partiden satış dışı düş (imha, kayıp, sayım farkı)
+- `GET /stok-hareketleri/` - Hareket geçmişi
+
+Stok, son kullanma tarihine göre partiler halinde tutulur. Satışta tarihi en yakın parti önce düşer; tarihi geçmiş partiler satılmaz.
+
 ### Uyarılar
-- `GET /uyarilar/` - Stok ve SKT uyarıları
+- `GET /uyarilar/?gun=30` - Kritik stok ve son kullanma tarihi uyarıları
+
+### Raporlar
+- `GET /raporlar/{stok|satis|borc}?bicim=pdf|xlsx` - Rapor indir (satış için `baslangic` ve `bitis` tarihleri verilebilir)
 
 ## Lisans
 

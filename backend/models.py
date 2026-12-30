@@ -1,7 +1,7 @@
-﻿from sqlalchemy import Column, Integer, String, Float, ForeignKey, DateTime, Boolean
+﻿from sqlalchemy import Column, Integer, String, Float, ForeignKey, Date, DateTime
 from sqlalchemy.orm import relationship
 from database import Base
-from datetime import datetime
+from datetime import date, datetime
 
 class Kategori(Base):
     __tablename__ = 'kategoriler'
@@ -26,6 +26,61 @@ class Urun(Base):
     kategori_id = Column(Integer, ForeignKey('kategoriler.id'))
     kategori = relationship('Kategori', back_populates='urunler')
     satis_detaylari = relationship('SatisDetay', back_populates='urun')
+    partiler = relationship('Parti', back_populates='urun', cascade='all, delete-orphan')
+    hareketler = relationship('StokHareketi', back_populates='urun', cascade='all, delete-orphan')
+
+    @property
+    def mevcut_partiler(self):
+        """Kalanı olan partiler, tarihi en yakın olan önce, tarihsizler sonda."""
+        return sorted(
+            (p for p in self.partiler if p.kalan_miktar > 0),
+            key=lambda p: (p.son_kullanma_tarihi or date.max, p.id or 0)
+        )
+
+    @property
+    def satilabilir_partiler(self):
+        bugun = date.today()
+        return [p for p in self.mevcut_partiler if not p.son_kullanma_tarihi or p.son_kullanma_tarihi >= bugun]
+
+    @property
+    def satilabilir_stok(self):
+        return sum(p.kalan_miktar for p in self.satilabilir_partiler)
+
+    @property
+    def en_yakin_skt(self):
+        return next((p.son_kullanma_tarihi for p in self.mevcut_partiler), None)
+
+class Parti(Base):
+    __tablename__ = 'partiler'
+
+    id = Column(Integer, primary_key=True, index=True)
+    giris_tarihi = Column(DateTime, default=datetime.now)
+    son_kullanma_tarihi = Column(Date, nullable=True, index=True)
+    kalan_miktar = Column(Integer, nullable=False)
+    urun_id = Column(Integer, ForeignKey('urunler.id'), nullable=False, index=True)
+    urun = relationship('Urun', back_populates='partiler')
+
+class StokHareketi(Base):
+    __tablename__ = 'stok_hareketleri'
+
+    id = Column(Integer, primary_key=True, index=True)
+    tarih = Column(DateTime, default=datetime.now, index=True)
+    tur = Column(String, nullable=False)
+    miktar = Column(Integer, nullable=False)  # giriş artı, çıkış eksi
+    aciklama = Column(String, nullable=True)
+    urun_id = Column(Integer, ForeignKey('urunler.id'), nullable=False, index=True)
+    parti_id = Column(Integer, ForeignKey('partiler.id'), nullable=False)
+    satis_id = Column(Integer, ForeignKey('satislar.id'), nullable=True)
+    urun = relationship('Urun', back_populates='hareketler')
+    parti = relationship('Parti')
+
+    @property
+    def urun_ad(self):
+        return self.urun.ad
+
+    @property
+    def son_kullanma_tarihi(self):
+        return self.parti.son_kullanma_tarihi
 
 class Musteri(Base):
     __tablename__ = 'musteriler'

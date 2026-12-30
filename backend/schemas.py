@@ -1,6 +1,6 @@
-﻿from pydantic import BaseModel
+﻿from pydantic import BaseModel, Field
 from typing import Optional, List
-from datetime import datetime
+from datetime import date, datetime
 
 class KategoriBase(BaseModel):
     ad: str
@@ -22,15 +22,22 @@ class UrunBase(BaseModel):
     birim: Optional[str] = None
     alis_fiyati: float
     satis_fiyati: float
-    stok_miktari: int
     kritik_stok: int
     kategori_id: int
 
 class UrunCreate(UrunBase):
+    # Açılış stoğu; sonraki değişiklikler stok girişi/çıkışı ile yapılır
+    stok_miktari: int = Field(ge=0)
+    son_kullanma_tarihi: Optional[date] = None
+
+class UrunUpdate(UrunBase):
     pass
 
 class Urun(UrunBase):
     id: int
+    stok_miktari: int
+    satilabilir_stok: int
+    en_yakin_skt: Optional[date] = None
     
     class Config:
         from_attributes = True
@@ -59,7 +66,7 @@ class SatisDetayBase(BaseModel):
     urun_id: int
 
 class SatisDetayCreate(SatisDetayBase):
-    pass
+    miktar: int = Field(gt=0)
 
 class SatisDetay(SatisDetayBase):
     id: int
@@ -100,6 +107,51 @@ class Odeme(OdemeBase):
 
     class Config:
         from_attributes = True
+
+class Parti(BaseModel):
+    id: int
+    urun_id: int
+    giris_tarihi: datetime
+    son_kullanma_tarihi: Optional[date] = None
+    kalan_miktar: int
+
+    class Config:
+        from_attributes = True
+
+class StokGirisi(BaseModel):
+    urun_id: int
+    miktar: int = Field(gt=0)
+    son_kullanma_tarihi: Optional[date] = None
+    aciklama: Optional[str] = None
+
+class StokCikisi(BaseModel):
+    parti_id: int
+    miktar: int = Field(gt=0)
+    aciklama: Optional[str] = None
+
+class StokHareketi(BaseModel):
+    id: int
+    tarih: datetime
+    urun_id: int
+    urun_ad: str
+    tur: str
+    miktar: int
+    son_kullanma_tarihi: Optional[date] = None
+    aciklama: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+class SktUyarisi(BaseModel):
+    urun_id: int
+    urun_ad: str
+    kalan_miktar: int
+    son_kullanma_tarihi: date
+    kalan_gun: int
+
+class Uyarilar(BaseModel):
+    kritik_stok: List[Urun]
+    skt: List[SktUyarisi]
 
 class KritikUrun(BaseModel):
     id: int

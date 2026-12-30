@@ -19,10 +19,19 @@ Write-Output $yol
 """
 
 
+def kutuphaneleri_kur():
+    subprocess.run(
+        [sys.executable, '-m', 'pip', 'install', '-q', '--disable-pip-version-check',
+         '-r', str(KOK / 'requirements.txt')], check=True,
+    )
+
+
 def arayuzu_derle():
     mvn = shutil.which('mvn')
     if not mvn:
         sys.exit('Maven bulunamadı.')
+    # Artık kullanılmayan kütüphanelerin eski kopyaları kalmasın
+    shutil.rmtree(KOK / 'frontend/target/lib', ignore_errors=True)
     subprocess.run(
         [mvn, '-q', '-B', 'compile', 'dependency:copy-dependencies',
          '-DoutputDirectory=target/lib', '-DincludeScope=runtime'],
@@ -41,6 +50,8 @@ def kisayol_olustur():
 
 
 if __name__ == '__main__':
+    print('Python kütüphaneleri denetleniyor...', flush=True)
+    kutuphaneleri_kur()
     print('Arayüz derleniyor...', flush=True)
     arayuzu_derle()
     if '--kisayolsuz' not in sys.argv:

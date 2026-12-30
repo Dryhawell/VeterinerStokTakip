@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Properties;
@@ -36,6 +37,17 @@ public class RetrofitClient {
             @Override
             public LocalDateTime read(JsonReader in) throws IOException {
                 return LocalDateTime.parse(in.nextString(), formatter);
+            }
+        }.nullSafe())
+        .registerTypeAdapter(LocalDate.class, new TypeAdapter<LocalDate>() {
+            @Override
+            public void write(JsonWriter out, LocalDate value) throws IOException {
+                out.value(value.toString());
+            }
+
+            @Override
+            public LocalDate read(JsonReader in) throws IOException {
+                return LocalDate.parse(in.nextString());
             }
         }.nullSafe())
         .create();

@@ -1,14 +1,16 @@
 import uvicorn
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Response
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
 from database import SessionLocal, engine, Base, VERITABANI, YEDEK_KLASORU
 from yedekleme import yedek_al
 import models
+import raporlar
 import schemas
+import stok
 from datetime import datetime, timedelta, date
-from typing import List
+from typing import List, Literal
 import logging
 
 # Logging ayarları
@@ -74,6 +76,8 @@ async def startup_event():
             logger.info("Örnek veriler başarıyla eklendi")
         else:
             logger.info("Veritabanında veriler mevcut, örnek veri ekleme atlanıyor")
+
+        stok.acilis_partilerini_olustur(db)
             
         db.close()
         logger.info("Veritabanı bağlantısı başarılı")
@@ -212,8 +216,10 @@ def create_urun(urun: schemas.UrunCreate, db: Session = Depends(get_db)):
     if not kategori:
         raise HTTPException(status_code=404, detail='Kategori bulunamadı')
     
-    db_urun = models.Urun(**urun.dict())
+    db_urun = models.Urun(**urun.dict(exclude={'stok_miktari', 'son_kullanma_tarihi'}), stok_miktari=0)
     db.add(db_urun)
+    if urun.stok_miktari > 0:
+        stok.stok_ekle(db_urun, urun.stok_miktari, urun.son_kullanma_tarihi, tur='Açılış')
     db.commit()
     db.refresh(db_urun)
     return db_urun
@@ -226,7 +232,7 @@ def read_urunler(
     kritik_stok: bool = False,
     db: Session = Depends(get_db)
 ):
-    query = db.query(models.Urun)
+    query = db.query(models.Urun).options(selectinload(models.Urun.partiler))
     
     if kategori_id:
         query = query.filter(models.Urun.kategori_id == kategori_id)
@@ -245,7 +251,7 @@ def read_urun(urun_id: int, db: Session = Depends(get_db)):
     return urun
 
 @app.put('/urunler/{urun_id}', response_model=schemas.Urun)
-def update_urun(urun_id: int, urun: schemas.UrunCreate, db: Session = Depends(get_db)):
+def update_urun(urun_id: int, urun: schemas.UrunUpdate, db: Session = Depends(get_db)):
     db_urun = db.query(models.Urun).filter(models.Urun.id == urun_id).first()
     if db_urun is None:
         raise HTTPException(status_code=404, detail='Ürün bulunamadı')
@@ -279,6 +285,92 @@ def delete_urun(urun_id: int, db: Session = Depends(get_db)):
     db.delete(db_urun)
     db.commit()
     return {'message': 'Ürün başarıyla silindi'}
+
+# Stok endpointleri
+@app.get('/urunler/{urun_id}/partiler', response_model=list[schemas.Parti])
+def read_partiler(urun_id: int, db: Session = Depends(get_db)):
+    return read_urun(urun_id, db).mevcut_partiler
+
+@app.post('/stok-girisi/', response_model=schemas.Parti)
+def create_stok_girisi(giris: schemas.StokGirisi, db: Session = Depends(get_db)):
+    urun = read_urun(giris.urun_id, db)
+    parti = stok.stok_ekle(urun, giris.miktar, giris.son_kullanma_tarihi, giris.aciklama)
+    db.commit()
+    db.refresh(parti)
+    return parti
+
+@app.post('/stok-cikisi/', response_model=schemas.Parti)
+def create_stok_cikisi(cikis: schemas.StokCikisi, db: Session = Depends(get_db)):
+    parti = db.query(models.Parti).filter(models.Parti.id == cikis.parti_id).first()
+    if parti is None:
+        raise HTTPException(status_code=404, detail='Parti bulunamadı')
+    stok.stok_dus(parti, cikis.miktar, cikis.aciklama)
+    db.commit()
+    db.refresh(parti)
+    return parti
+
+@app.get('/stok-hareketleri/', response_model=list[schemas.StokHareketi])
+def read_stok_hareketleri(
+    skip: int = 0,
+    limit: int = 100,
+    urun_id: int = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(models.StokHareketi).options(
+        selectinload(models.StokHareketi.urun), selectinload(models.StokHareketi.parti)
+    )
+    if urun_id:
+        query = query.filter(models.StokHareketi.urun_id == urun_id)
+    return query.order_by(models.StokHareketi.id.desc()).offset(skip).limit(limit).all()
+
+# Kritik stok ve son kullanma tarihi uyarıları (tarihi geçenler dahil)
+@app.get('/uyarilar/', response_model=schemas.Uyarilar)
+def get_uyarilar(gun: int = 30, db: Session = Depends(get_db)):
+    bugun = date.today()
+    partiler = db.query(models.Parti).options(selectinload(models.Parti.urun)).filter(
+        models.Parti.kalan_miktar > 0,
+        models.Parti.son_kullanma_tarihi <= bugun + timedelta(days=gun)
+    ).order_by(models.Parti.son_kullanma_tarihi).all()
+    return {
+        'kritik_stok': read_urunler(limit=100000, kritik_stok=True, db=db),
+        'skt': [
+            {
+                'urun_id': p.urun_id,
+                'urun_ad': p.urun.ad,
+                'kalan_miktar': p.kalan_miktar,
+                'son_kullanma_tarihi': p.son_kullanma_tarihi,
+                'kalan_gun': (p.son_kullanma_tarihi - bugun).days
+            }
+            for p in partiler
+        ]
+    }
+
+# Rapor endpointi
+@app.get('/raporlar/{tur}')
+def get_rapor(
+    tur: Literal['stok', 'satis', 'borc'],
+    bicim: Literal['pdf', 'xlsx'] = 'pdf',
+    baslangic: date = None,
+    bitis: date = None,
+    db: Session = Depends(get_db)
+):
+    if tur == 'stok':
+        rapor = raporlar.stok_raporu(db)
+    elif tur == 'borc':
+        rapor = raporlar.borc_raporu(db)
+    else:
+        bitis = bitis or date.today()
+        baslangic = baslangic or bitis.replace(day=1)
+        if baslangic > bitis:
+            raise HTTPException(status_code=400, detail='Başlangıç tarihi bitiş tarihinden sonra olamaz')
+        rapor = raporlar.satis_raporu(db, baslangic, bitis)
+    
+    if bicim == 'pdf':
+        return Response(raporlar.pdf(rapor), media_type='application/pdf')
+    return Response(
+        raporlar.excel(rapor),
+        media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
 
 # Müşteri endpointleri bulunuyor
 @app.post('/musteriler/', response_model=schemas.Musteri)
@@ -362,16 +454,12 @@ def create_satis(satis: schemas.SatisCreate, db: Session = Depends(get_db)):
     
     # Satış detaylarını ekle ve stok kontrolü yap
     for detay in satis.detaylar:
-        # Ürünü kontrol et ve stok yeterliliğini doğrulama yap
         urun = db.query(models.Urun).filter(models.Urun.id == detay.urun_id).first()
         if not urun:
             raise HTTPException(status_code=404, detail=f'Ürün bulunamadı: {detay.urun_id}')
         
-        if urun.stok_miktari < detay.miktar:
-            raise HTTPException(
-                status_code=400, 
-                detail=f'Yetersiz stok. Ürün: {urun.ad}, Mevcut: {urun.stok_miktari}, İstenen: {detay.miktar}'
-            )
+        # Stoğu, tarihi en yakın partiden başlayarak düşer; yetersizse hata verir
+        stok.satis_dus(urun, detay.miktar, db_satis.id)
         
         # Satış detayını ekledik
         db_detay = models.SatisDetay(
@@ -382,13 +470,6 @@ def create_satis(satis: schemas.SatisCreate, db: Session = Depends(get_db)):
             toplam_fiyat=detay.miktar * detay.birim_fiyat
         )
         db.add(db_detay)
-        
-        # Stok miktarını güncellediğimiz yer
-        urun.stok_miktari -= detay.miktar
-        
-        # Eğer stok kritik seviyenin altına düştüyse uyarı getirir
-        if urun.stok_miktari <= urun.kritik_stok:
-            print(f"UYARI: {urun.ad} stok seviyesi kritik seviyenin altında! Mevcut: {urun.stok_miktari}")
     
     # Müşteri borcunu günceller
     if db_satis.kalan_tutar > 0:

@@ -96,7 +96,8 @@ public class KategoriController {
         dialog.setHeaderText("Yeni kategori ekle");
 
         ButtonType kaydetButtonType = new ButtonType("Kaydet", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(kaydetButtonType, ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().addAll(kaydetButtonType,
+            new ButtonType("İptal", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         GridPane grid = new GridPane();
         grid.setHgap(10);
@@ -144,7 +145,8 @@ public class KategoriController {
         dialog.setHeaderText("Kategori adını düzenle");
 
         ButtonType kaydetButtonType = new ButtonType("Kaydet", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(kaydetButtonType, ButtonType.CANCEL);
+        dialog.getDialogPane().getButtonTypes().addAll(kaydetButtonType,
+            new ButtonType("İptal", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         GridPane grid = new GridPane();
         grid.setHgap(10);

@@ -2,6 +2,7 @@ package com.veteriner.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
@@ -12,6 +13,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import com.veteriner.MainApp;
 import com.veteriner.model.KategoriOzet;
+import com.veteriner.model.UyariResponse.SktUyarisi;
 import com.veteriner.service.ApiService;
 import javafx.application.Platform;
 import java.text.NumberFormat;
@@ -49,6 +51,9 @@ public class DashboardController {
     private ListView<String> kritikStokListView;
     
     @FXML
+    private ListView<SktUyarisi> sktListView;
+    
+    @FXML
     private ListView<String> borcluMusterilerListView;
     
     @FXML
@@ -66,6 +71,25 @@ public class DashboardController {
             protected void updateItem(Double item, boolean empty) {
                 super.updateItem(item, empty);
                 setText(empty || item == null ? null : currencyFormatter.format(item));
+            }
+        });
+
+        kritikStokListView.setPlaceholder(new Label("Kritik seviyede ürün yok"));
+        borcluMusterilerListView.setPlaceholder(new Label("Borçlu müşteri yok"));
+        sktListView.setPlaceholder(new Label("Tarihi yaklaşan ürün yok"));
+        sktListView.setCellFactory(_ -> new ListCell<>() {
+            @Override
+            protected void updateItem(SktUyarisi uyari, boolean empty) {
+                super.updateItem(uyari, empty);
+                getStyleClass().removeAll("skt-gecti", "skt-uyari");
+                if (empty || uyari == null) {
+                    setText(null);
+                    return;
+                }
+                int gun = uyari.getKalanGun();
+                String durum = gun < 0 ? -gun + " gün önce geçti" : gun == 0 ? "bugün son gün" : gun + " gün kaldı";
+                setText(uyari.getUrunAd() + " (" + uyari.getKalanMiktar() + " adet) - " + durum);
+                getStyleClass().add(gun < 0 ? "skt-gecti" : "skt-uyari");
             }
         });
 
@@ -89,6 +113,12 @@ public class DashboardController {
         
         // Grafikleri temizle
         if (satislarChart != null) satislarChart.getData().clear();
+        ApiService.getInstance().getUyarilar()
+            .thenAccept(uyarilar -> sktListView.getItems().setAll(uyarilar.getSkt()))
+            .exceptionally(e -> {
+                sktListView.setPlaceholder(new Label("Uyarılar alınamadı"));
+                return null;
+            });
         ApiService.getInstance().getDashboard()
             .thenAccept(dashboard -> Platform.runLater(() -> {
                 try {

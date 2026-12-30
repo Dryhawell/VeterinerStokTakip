@@ -1,5 +1,7 @@
 package com.veteriner.model;
 
+import java.time.LocalDate;
+
 public class Urun {
     private Integer id;
     private String ad;
@@ -11,6 +13,9 @@ public class Urun {
     private Integer stokMiktari;
     private Integer kritikStok;
     private Integer kategoriId;
+    private Integer satilabilirStok; // tarihi geçmemiş partilerin toplamı
+    private LocalDate enYakinSkt;
+    private LocalDate sonKullanmaTarihi; // yalnızca yeni üründe açılış stoğu için
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -41,4 +46,9 @@ public class Urun {
 
     public Integer getKategoriId() { return kategoriId; }
     public void setKategoriId(Integer kategoriId) { this.kategoriId = kategoriId; }
+
+    public Integer getSatilabilirStok() { return satilabilirStok; }
+    public LocalDate getEnYakinSkt() { return enYakinSkt; }
+
+    public void setSonKullanmaTarihi(LocalDate sonKullanmaTarihi) { this.sonKullanmaTarihi = sonKullanmaTarihi; }
 }

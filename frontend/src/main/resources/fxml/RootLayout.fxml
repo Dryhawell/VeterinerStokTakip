@@ -20,6 +20,7 @@
             <items>
               <MenuItem fx:id="kategorilerMenuItem" onAction="#handleShowKategoriler" text="Kategoriler" />
               <MenuItem fx:id="urunlerMenuItem" onAction="#handleShowUrunler" text="Ürünler" />
+              <MenuItem onAction="#handleShowStokHareketleri" text="Stok Hareketleri" />
             </items>
           </Menu>
           <Menu mnemonicParsing="false" text="Müşteriler">
@@ -30,6 +31,13 @@
           <Menu mnemonicParsing="false" text="Satış">
             <items>
               <MenuItem fx:id="yeniSatisMenuItem" onAction="#handleYeniSatis" text="Yeni Satış" />
+            </items>
+          </Menu>
+          <Menu mnemonicParsing="false" text="Raporlar">
+            <items>
+              <MenuItem onAction="#handleStokRaporu" text="Stok Raporu" />
+              <MenuItem onAction="#handleSatisRaporu" text="Satış Raporu" />
+              <MenuItem onAction="#handleBorcRaporu" text="Müşteri Borç Raporu" />
             </items>
           </Menu>
         </menus>

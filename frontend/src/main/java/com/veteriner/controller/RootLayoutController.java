@@ -54,43 +54,28 @@ public class RootLayoutController {
         mainApp.showSatisView();
     }
 
-    /**
-     * Stok raporu oluşturur
-     */
+    @FXML
+    private void handleShowStokHareketleri() {
+        mainApp.showStokHareketleriView();
+    }
+
     @FXML
     private void handleStokRaporu() {
-        Alert alert = new Alert(AlertType.INFORMATION);
-        alert.setTitle("Stok Raporu");
-        alert.setHeaderText(null);
-        alert.setContentText("Stok raporu oluşturuluyor...");
-        alert.showAndWait();
-        // TODO: Stok raporu oluşturma işlemleri
+        raporlar().olustur("stok", "Stok Raporu", false);
     }
 
-    /**
-     * Satış raporu oluşturur
-     */
     @FXML
     private void handleSatisRaporu() {
-        Alert alert = new Alert(AlertType.INFORMATION);
-        alert.setTitle("Satış Raporu");
-        alert.setHeaderText(null);
-        alert.setContentText("Satış raporu oluşturuluyor...");
-        alert.showAndWait();
-        // TODO: Satış raporu oluşturma işlemleri
+        raporlar().olustur("satis", "Satış Raporu", true);
     }
 
-    /**
-     * Borç raporu oluşturur
-     */
     @FXML
     private void handleBorcRaporu() {
-        Alert alert = new Alert(AlertType.INFORMATION);
-        alert.setTitle("Müşteri Borç Raporu");
-        alert.setHeaderText(null);
-        alert.setContentText("Müşteri borç raporu oluşturuluyor...");
-        alert.showAndWait();
-        // TODO: Borç raporu oluşturma işlemleri
+        raporlar().olustur("borc", "Müşteri Borç Raporu", false);
+    }
+
+    private RaporIslemleri raporlar() {
+        return new RaporIslemleri(mainApp.getPrimaryStage(), mainApp.getHostServices());
     }
 
     /**

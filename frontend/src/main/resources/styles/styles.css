@@ -103,3 +103,13 @@
 .secondary-button {
     -fx-background-color: #757575;
 }
+
+.table-cell.skt-uyari, .list-cell.skt-uyari {
+    -fx-text-fill: #e65100;
+    -fx-font-weight: bold;
+}
+
+.table-cell.skt-gecti, .list-cell.skt-gecti {
+    -fx-text-fill: #c62828;
+    -fx-font-weight: bold;
+}

@@ -30,7 +30,8 @@
             <TableColumn fx:id="stokMiktariColumn" text="Stok" prefWidth="100.0"/>
             <TableColumn fx:id="kritikStokColumn" text="Kritik Stok" prefWidth="100.0"/>
             <TableColumn fx:id="satisFiyatiColumn" text="Satış Fiyatı" prefWidth="120.0"/>
-            <TableColumn fx:id="islemlerColumn" text="İşlemler" prefWidth="200.0"/>
+            <TableColumn fx:id="enYakinSktColumn" text="En Yakın SKT" prefWidth="120.0"/>
+            <TableColumn fx:id="islemlerColumn" text="İşlemler" prefWidth="250.0"/>
         </columns>
         <placeholder>
             <Label text="Henüz ürün eklenmemiş"/>
