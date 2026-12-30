@@ -7,10 +7,30 @@ import java.util.List;
 public class Satis {
     private Integer id;
     private Integer musteriId;
+    private String musteriAdi;
     private Double toplamTutar;
+    private Double odenenTutar;
+    private Double kalanTutar;
+    private SatisIptali iptal; // iptal edilmediyse null
     private LocalDateTime tarih;
     @SerializedName("detaylar")
     private List<SatisDetay> satisDetaylari;
+
+    public String getMusteriAdi() {
+        return musteriAdi;
+    }
+
+    public Double getOdenenTutar() {
+        return odenenTutar;
+    }
+
+    public Double getKalanTutar() {
+        return kalanTutar;
+    }
+
+    public SatisIptali getIptal() {
+        return iptal;
+    }
 
     // Getter ve Setter ekliyom
     public Integer getId() {

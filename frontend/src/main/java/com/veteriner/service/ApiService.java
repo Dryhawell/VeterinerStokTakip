@@ -118,8 +118,13 @@ public class ApiService {
         return istek(api.deleteMusteri(id), "Müşteri silinemedi");
     }
 
-    public CompletableFuture<List<Satis>> getSatislar() {
-        return istek(api.getSatislar(), "Satışlar alınamadı");
+    /** İki tarih de dahildir. */
+    public CompletableFuture<List<Satis>> getSatislar(LocalDate baslangic, LocalDate bitis) {
+        return istek(api.getSatislar(baslangic + "T00:00:00", bitis + "T23:59:59.999999"), "Satışlar alınamadı");
+    }
+
+    public CompletableFuture<Satis> iptalSatis(Integer id, String neden) {
+        return istek(api.iptalSatis(id, new SatisIptalCreate(neden)), "Satış iptal edilemedi");
     }
 
     public CompletableFuture<Satis> createSatis(SatisCreate satisCreate) {

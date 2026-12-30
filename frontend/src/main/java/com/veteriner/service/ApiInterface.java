@@ -72,8 +72,11 @@ public interface ApiInterface {
     Call<Void> deleteMusteri(@Path("id") int id);
 
     // Satış endpoints
-    @GET("satislar/")
-    Call<List<Satis>> getSatislar();
+    @GET("satislar/?limit=100000")
+    Call<List<Satis>> getSatislar(@Query("baslangic_tarihi") String baslangic, @Query("bitis_tarihi") String bitis);
+
+    @POST("satislar/{id}/iptal")
+    Call<Satis> iptalSatis(@Path("id") int id, @Body SatisIptalCreate iptal);
 
     @POST("satislar/")
     Call<Satis> createSatis(@Body SatisCreate satis);

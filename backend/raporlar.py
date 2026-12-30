@@ -51,7 +51,8 @@ def satis_raporu(db: Session, baslangic: date, bitis: date) -> Rapor:
         selectinload(models.Satis.detaylar).selectinload(models.SatisDetay.urun)
     ).filter(
         func.date(models.Satis.tarih) >= baslangic,
-        func.date(models.Satis.tarih) <= bitis
+        func.date(models.Satis.tarih) <= bitis,
+        ~models.Satis.iptal.has()
     ).order_by(models.Satis.tarih).all()
     satirlar = [
         [s.tarih, f'{s.musteri.ad} {s.musteri.soyad}',

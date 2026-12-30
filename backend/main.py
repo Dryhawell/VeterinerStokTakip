@@ -488,7 +488,11 @@ def read_satislar(
     bitis_tarihi: datetime = None,
     db: Session = Depends(get_db)
 ):
-    query = db.query(models.Satis)
+    query = db.query(models.Satis).options(
+        selectinload(models.Satis.musteri),
+        selectinload(models.Satis.iptal),
+        selectinload(models.Satis.detaylar).selectinload(models.SatisDetay.urun)
+    )
     
     if musteri_id:
         query = query.filter(models.Satis.musteri_id == musteri_id)
@@ -507,6 +511,26 @@ def read_satis(satis_id: int, db: Session = Depends(get_db)):
     satis = db.query(models.Satis).filter(models.Satis.id == satis_id).first()
     if satis is None:
         raise HTTPException(status_code=404, detail='Satış bulunamadı')
+    return satis
+
+@app.post('/satislar/{satis_id}/iptal', response_model=schemas.Satis)
+def iptal_satis(satis_id: int, iptal: schemas.SatisIptalCreate, db: Session = Depends(get_db)):
+    satis = read_satis(satis_id, db)
+    if satis.iptal:
+        raise HTTPException(status_code=400, detail='Bu satış zaten iptal edilmiş')
+    
+    stok.satis_geri_al(db, satis)
+    
+    # Veresiye kısmı borçtan düşülür; borcun o kısmı sonradan ödendiyse para iade edilir
+    musteri = satis.musteri
+    borctan_dusulen = min(satis.kalan_tutar, musteri.borc)
+    musteri.borc = round(musteri.borc - borctan_dusulen, 2)
+    satis.iptal = models.SatisIptali(
+        neden=iptal.neden,
+        iade_tutari=round(satis.toplam_tutar - borctan_dusulen, 2)
+    )
+    db.commit()
+    db.refresh(satis)
     return satis
 
 # Ödeme endpointleri bulunuyor
@@ -576,20 +600,25 @@ def get_dashboard(db: Session = Depends(get_db)):
     # Toplam borç durumunu gösterir
     toplam_borc = db.query(func.sum(models.Musteri.borc)).scalar() or 0
     
+    # İptal edilen satışlar toplamlara girmez
+    gecerli = ~models.Satis.iptal.has()
+    
     # Günlük satış toplamını gösterir 
     bugun = datetime.now().date()
     gunluk_satis = db.query(func.sum(models.Satis.toplam_tutar)).filter(
-        func.date(models.Satis.tarih) == bugun
+        func.date(models.Satis.tarih) == bugun,
+        gecerli
     ).scalar() or 0
     
     # Aylık satış toplamını gösterir
     ay_basi = datetime(bugun.year, bugun.month, 1).date()
     aylik_satis = db.query(func.sum(models.Satis.toplam_tutar)).filter(
-        func.date(models.Satis.tarih) >= ay_basi
+        func.date(models.Satis.tarih) >= ay_basi,
+        gecerli
     ).scalar() or 0
     
     # Son satışlar bulunuyor
-    son_satislar = db.query(models.Satis).order_by(
+    son_satislar = db.query(models.Satis).filter(gecerli).order_by(
         models.Satis.tarih.desc()
     ).limit(5).all()
     
@@ -604,7 +633,8 @@ def get_dashboard(db: Session = Depends(get_db)):
     ).join(
         models.Satis
     ).filter(
-        models.Satis.tarih >= otuz_gun_once
+        models.Satis.tarih >= otuz_gun_once,
+        gecerli
     ).group_by(
         models.Urun.id
     ).order_by(
@@ -617,11 +647,12 @@ def get_dashboard(db: Session = Depends(get_db)):
     ).order_by(models.Musteri.borc.desc()).limit(10).all()
     
     # Genel toplamlar
-    toplam_satis = db.query(func.sum(models.Satis.toplam_tutar)).scalar() or 0
-    # Tahsilat: satış anında ödenenler + sonradan alınan ödemeler
+    toplam_satis = db.query(func.sum(models.Satis.toplam_tutar)).filter(gecerli).scalar() or 0
+    # Tahsilat: satış anında ödenenler + sonradan alınan ödemeler - iptallerde iade edilenler
     toplam_tahsilat = (
         (db.query(func.sum(models.Satis.odenen_tutar)).scalar() or 0)
         + (db.query(func.sum(models.Odeme.tutar)).scalar() or 0)
+        - (db.query(func.sum(models.SatisIptali.iade_tutari)).scalar() or 0)
     )
     
     # Kategori bazında ürün sayısı ve alış fiyatı üzerinden stok değeri

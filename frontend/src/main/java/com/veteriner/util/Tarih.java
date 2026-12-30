@@ -38,6 +38,8 @@ public final class Tarih {
                 return metin == null || metin.isBlank() ? null : LocalDate.parse(metin.trim(), OKUMA);
             }
         });
+        // Metin normalde ancak kutu ekrana çizilince dolar; oku() ondan önce de çalışmalı
+        secici.getEditor().setText(yaz(ilkDeger));
         return secici;
     }
 

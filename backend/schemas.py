@@ -71,6 +71,7 @@ class SatisDetayCreate(SatisDetayBase):
 class SatisDetay(SatisDetayBase):
     id: int
     satis_id: int
+    urun_ad: str
 
     class Config:
         from_attributes = True
@@ -85,9 +86,22 @@ class SatisBase(BaseModel):
 class SatisCreate(SatisBase):
     pass
 
+class SatisIptalCreate(BaseModel):
+    neden: Optional[str] = None
+
+class SatisIptali(BaseModel):
+    tarih: datetime
+    neden: Optional[str] = None
+    iade_tutari: float
+
+    class Config:
+        from_attributes = True
+
 class Satis(SatisBase):
     id: int
     tarih: datetime
+    musteri_adi: str
+    iptal: Optional[SatisIptali] = None
     detaylar: List[SatisDetay]
 
     class Config:

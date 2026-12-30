@@ -56,6 +56,19 @@ def satis_dus(urun, miktar: int, satis_id: int):
         miktar -= dusulecek
 
 
+def satis_geri_al(db: Session, satis):
+    """İptal edilen satışın ürünlerini çıktıkları partilere geri koyar."""
+    hareketler = db.query(models.StokHareketi).filter(
+        models.StokHareketi.satis_id == satis.id, models.StokHareketi.tur == 'Satış'
+    ).all()
+    for h in hareketler:
+        _hareket(h.urun, h.parti, 'İptal', -h.miktar, 'Satış iptali', satis.id)
+    if not hareketler:
+        # Parti takibinden önceki satış: hangi partiden çıktığı bilinmiyor
+        for detay in satis.detaylar:
+            stok_ekle(detay.urun, detay.miktar, aciklama='Satış iptali', tur='İptal')
+
+
 def acilis_partilerini_olustur(db: Session):
     """Parti takibinden önce girilmiş stokları tarihsiz birer partiye aktarır."""
     for urun in db.query(models.Urun).filter(models.Urun.stok_miktari > 0, ~models.Urun.hareketler.any()):

@@ -47,11 +47,11 @@ public class RootLayoutController {
     }
 
     /**
-     * Satışlar ekranını açar
+     * Satış geçmişi ekranını açar
      */
     @FXML
     private void handleShowSatislar() {
-        mainApp.showSatisView();
+        mainApp.showSatisGecmisiView();
     }
 
     @FXML

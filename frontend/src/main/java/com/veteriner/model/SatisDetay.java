@@ -6,6 +6,16 @@ public class SatisDetay {
     private Integer urunId;
     private Integer miktar;
     private Double birimFiyat;
+    private Double toplamFiyat;
+    private String urunAd;
+
+    public Double getToplamFiyat() {
+        return toplamFiyat;
+    }
+
+    public String getUrunAd() {
+        return urunAd;
+    }
 
     // Getter ve Setter ekliyoruz
     public Integer getId() {

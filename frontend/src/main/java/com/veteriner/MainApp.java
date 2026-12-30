@@ -64,6 +64,10 @@ public class MainApp extends Application {
         ekranGoster("/fxml/SatisView.fxml");
     }
 
+    public void showSatisGecmisiView() {
+        ekranGoster("/fxml/SatisGecmisi.fxml");
+    }
+
     private void ekranGoster(String fxml) {
         try {
             Parent ekran = FXMLLoader.load(MainApp.class.getResource(fxml));

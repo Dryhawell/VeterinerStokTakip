@@ -74,6 +74,7 @@ Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasınd
 ### Satışlar
 - `POST /satislar/` - Yeni satış kaydı
 - `GET /satislar/{id}` - Satış detayı
+- `POST /satislar/{id}/iptal` - Satışı iptal et (stok geri döner, borç düşer, iade tutarı hesaplanır)
 
 ### Stok
 - `GET /urunler/{id}/partiler` - Ürünün eldeki partileri

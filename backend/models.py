@@ -106,6 +106,21 @@ class Satis(Base):
     musteri_id = Column(Integer, ForeignKey('musteriler.id'))
     musteri = relationship('Musteri', back_populates='satislar')
     detaylar = relationship('SatisDetay', back_populates='satis')
+    iptal = relationship('SatisIptali', back_populates='satis', uselist=False)
+
+    @property
+    def musteri_adi(self):
+        return f'{self.musteri.ad} {self.musteri.soyad}'
+
+class SatisIptali(Base):
+    __tablename__ = 'satis_iptalleri'
+
+    id = Column(Integer, primary_key=True, index=True)
+    tarih = Column(DateTime, default=datetime.now)
+    neden = Column(String, nullable=True)
+    iade_tutari = Column(Float, nullable=False)  # müşteriye geri verilen para
+    satis_id = Column(Integer, ForeignKey('satislar.id'), nullable=False, unique=True)
+    satis = relationship('Satis', back_populates='iptal')
 
 class SatisDetay(Base):
     __tablename__ = 'satis_detaylari'
@@ -118,6 +133,10 @@ class SatisDetay(Base):
     urun_id = Column(Integer, ForeignKey('urunler.id'))
     satis = relationship('Satis', back_populates='detaylar')
     urun = relationship('Urun', back_populates='satis_detaylari')
+
+    @property
+    def urun_ad(self):
+        return self.urun.ad
 
 class Odeme(Base):
     __tablename__ = 'odemeler'

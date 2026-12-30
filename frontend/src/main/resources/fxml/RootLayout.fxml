@@ -31,6 +31,7 @@
           <Menu mnemonicParsing="false" text="Satış">
             <items>
               <MenuItem fx:id="yeniSatisMenuItem" onAction="#handleYeniSatis" text="Yeni Satış" />
+              <MenuItem onAction="#handleShowSatislar" text="Satış Geçmişi" />
             </items>
           </Menu>
           <Menu mnemonicParsing="false" text="Raporlar">

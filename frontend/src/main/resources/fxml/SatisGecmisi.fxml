@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox xmlns="http://javafx.com/javafx/22"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.veteriner.controller.SatisGecmisiController"
+      spacing="15.0">
+
+    <padding>
+        <Insets top="20" right="20" bottom="20" left="20"/>
+    </padding>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <Label text="Satış Geçmişi" styleClass="page-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <TextField fx:id="aramaField" promptText="Müşteri ara..." prefWidth="180.0"/>
+        <!-- Tarih seçiciler controller'da eklenir -->
+        <HBox fx:id="tarihKutusu" spacing="10.0" alignment="CENTER_LEFT"/>
+        <Button text="Listele" onAction="#handleListele" styleClass="primary-button"/>
+    </HBox>
+
+    <TableView fx:id="satisTable" VBox.vgrow="ALWAYS">
+        <columns>
+            <TableColumn fx:id="noColumn" text="No" prefWidth="60.0"/>
+            <TableColumn fx:id="tarihColumn" text="Tarih" prefWidth="150.0"/>
+            <TableColumn fx:id="musteriColumn" text="Müşteri" prefWidth="220.0"/>
+            <TableColumn fx:id="toplamColumn" text="Toplam" prefWidth="110.0"/>
+            <TableColumn fx:id="odenenColumn" text="Peşin Ödenen" prefWidth="120.0"/>
+            <TableColumn fx:id="kalanColumn" text="Veresiye" prefWidth="110.0"/>
+            <TableColumn fx:id="durumColumn" text="Durum" prefWidth="370.0"/>
+        </columns>
+        <placeholder>
+            <Label text="Bu tarihlerde satış yok"/>
+        </placeholder>
+    </TableView>
+
+    <Label text="Seçili satıştaki ürünler" style="-fx-font-weight: bold"/>
+    <TableView fx:id="detayTable" prefHeight="170.0" minHeight="120.0">
+        <columns>
+            <TableColumn fx:id="urunColumn" text="Ürün" prefWidth="300.0"/>
+            <TableColumn fx:id="miktarColumn" text="Miktar" prefWidth="100.0"/>
+            <TableColumn fx:id="birimFiyatColumn" text="Birim Fiyat" prefWidth="120.0"/>
+            <TableColumn fx:id="tutarColumn" text="Tutar" prefWidth="120.0"/>
+        </columns>
+        <placeholder>
+            <Label text="Yukarıdan bir satış seçin"/>
+        </placeholder>
+    </TableView>
+
+    <HBox spacing="10.0" alignment="CENTER_LEFT">
+        <Label fx:id="lblStatus"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button fx:id="iptalButton" text="Satışı İptal Et" onAction="#handleIptal" disable="true" styleClass="danger-button"/>
+    </HBox>
+</VBox>
