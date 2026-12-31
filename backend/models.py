@@ -95,6 +95,11 @@ class Musteri(Base):
     satislar = relationship('Satis', back_populates='musteri')
     odemeler = relationship('Odeme', back_populates='musteri')
 
+    @property
+    def borc_duzenlenebilir(self):
+        """Hiç satışı ve ödemesi yoksa borç yalnızca açılış borcudur, düzeltilebilir."""
+        return not self.satislar and not self.odemeler
+
 class Satis(Base):
     __tablename__ = 'satislar'
 

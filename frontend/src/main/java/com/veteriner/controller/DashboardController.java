@@ -14,12 +14,17 @@ import javafx.scene.control.cell.PropertyValueFactory;
 import com.veteriner.MainApp;
 import com.veteriner.model.KategoriOzet;
 import com.veteriner.model.UyariResponse.SktUyarisi;
+import com.veteriner.model.YedekDurumu;
 import com.veteriner.service.ApiService;
 import javafx.application.Platform;
 import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public class DashboardController {
+    @FXML
+    private Label yedekLabel;
+
     @FXML
     private Label gunlukSatisLabel;
     
@@ -101,7 +106,27 @@ public class DashboardController {
         // MainApp referansı şu an için kullanılmıyor
     }
 
+    private void yedekDurumunuGoster(YedekDurumu durum) {
+        String metin = durum.getSonYedek() == null ? "Henüz yedek alınmadı"
+            : "Son yedek: " + durum.getSonYedek().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"));
+        if (durum.getKopyaKlasoru() == null) {
+            metin += "  •  Google Drive bulunamadı, yedekler yalnızca bu bilgisayarda";
+        } else if (durum.isKopyalandi()) {
+            metin += "  •  İkinci kopya: " + durum.getKopyaKlasoru();
+        } else {
+            metin += "  •  İkinci kopya alınamadı: " + durum.getKopyaKlasoru();
+        }
+        yedekLabel.setText(metin);
+        yedekLabel.setStyle(durum.isKopyalandi() ? "-fx-text-fill: #2e7d32;" : "-fx-text-fill: #c62828;");
+    }
+
     private void refreshDashboard() {
+        ApiService.getInstance().getYedekDurumu()
+            .thenAccept(this::yedekDurumunuGoster)
+            .exceptionally(_ -> {
+                yedekLabel.setText("Yedek durumu alınamadı");
+                return null;
+            });
         // Label'ları sıfırla
         if (gunlukSatisLabel != null) gunlukSatisLabel.setText("0 TL");
         if (aylikSatisLabel != null) aylikSatisLabel.setText("0 TL");

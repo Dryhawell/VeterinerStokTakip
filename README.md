@@ -49,7 +49,9 @@ mvn javafx:run
 
 ### Veritabanı ve yedekler
 
-Veriler `backend/veteriner.db` dosyasındadır. Program her açıldığında, son yedekten beri değişiklik varsa `yedekler/` klasörüne tarihli bir kopya alınır ve en yeni 30 yedek saklanır. Geri yüklemek için programı kapatın, istediğiniz yedeği `backend/veteriner.db` adıyla kopyalayın.
+Veriler `backend/veteriner.db` dosyasındadır. Program her açılıp kapandığında, son yedekten beri değişiklik varsa `yedekler/` klasörüne tarihli bir kopya alınır ve en yeni 30 yedek saklanır. Geri yüklemek için programı kapatın, istediğiniz yedeği `backend/veteriner.db` adıyla kopyalayın.
+
+Bilgisayarda [Google Drive programı](https://www.google.com/drive/download/) kuruluysa yedekler ayrıca Drive'daki `Veteriner Stok Takip Yedekleri` klasörüne kopyalanır. Kopyanın alınıp alınmadığı ana ekranın üstünde yazar. Drive bulunamazsa ya da başka bir klasör (USB bellek, OneDrive) isteniyorsa, klasörün yolunu ana klasörde oluşturacağınız `yedek-klasoru.txt` dosyasına yazın, örneğin `E:\Yedekler`. Bu klasör önceden var olmalıdır.
 
 Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasından değiştirilebilir.
 
@@ -68,7 +70,7 @@ Arayüzün bağlanacağı sunucu adresi `frontend/ayarlar.properties` dosyasınd
 
 ### Müşteriler
 - `GET /musteriler/` - Tüm müşterileri listele
-- `POST /musteriler/` - Yeni müşteri ekle
+- `POST /musteriler/` - Yeni müşteri ekle (`borc`: varsa eski borcu)
 - `GET /musteriler/{id}` - Müşteri detayı
 
 ### Satışlar

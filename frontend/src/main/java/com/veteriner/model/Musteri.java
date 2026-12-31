@@ -9,6 +9,7 @@ public class Musteri {
     private String soyad;
     private String email;
     private Double borc;
+    private boolean borcDuzenlenebilir;
 
     // Getters and Setters
     public Integer getId() {
@@ -65,6 +66,10 @@ public class Musteri {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public boolean isBorcDuzenlenebilir() {
+        return borcDuzenlenebilir;
     }
 
     public Double getBorc() {

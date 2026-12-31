@@ -164,6 +164,7 @@ public class MusteriController implements Initializable {
         txtEmail.setText(musteri.getEmail() != null ? musteri.getEmail() : "");
         txtAdres.setText(musteri.getAdres() != null ? musteri.getAdres() : "");
         txtBorc.setText(Para.yaz(musteri.getBorc()));
+        txtBorc.setDisable(!musteri.isBorcDuzenlenebilir());
     }
 
     private void loadOdemeler(Integer musteriId) {
@@ -186,6 +187,7 @@ public class MusteriController implements Initializable {
         txtEmail.clear();
         txtAdres.clear();
         txtBorc.clear();
+        txtBorc.setDisable(false);
         selectedMusteri = null;
         odemeler.clear();
         lblSeciliMusteri.setText("");
@@ -204,7 +206,9 @@ public class MusteriController implements Initializable {
         musteri.setTelefon(txtTelefon.getText().trim());
         musteri.setEmail(txtEmail.getText().trim());
         musteri.setAdres(txtAdres.getText().trim());
-        musteri.setBorc(0.0); // Yeni müşteri için borç sıfır olarak başlar ve gidişata göre birikir.
+        // Önceden kalan veresiye; boşsa müşteri borçsuz başlar
+        String borc = txtBorc.getText().trim();
+        musteri.setBorc(borc.isEmpty() ? 0.0 : Para.oku(borc));
 
         if (selectedMusteri == null) {
             // Yeni müşteri ekleme işlemi eklenr
@@ -221,7 +225,6 @@ public class MusteriController implements Initializable {
         } else {
             // Mevcut müşteriyi güncelleme işlemi bulunur.
             musteri.setId(selectedMusteri.getId());
-            musteri.setBorc(selectedMusteri.getBorc()); // Mevcut borç durumunu korur
             apiService.updateMusteri(selectedMusteri.getId(), musteri)
                 .thenAccept(updated -> {
                     int index = musteriler.indexOf(selectedMusteri);
@@ -314,6 +317,7 @@ public class MusteriController implements Initializable {
                     return; // Kayıt sürerken başka müşteri seçildi
                 }
                 odemeler.add(0, created); // En başa ekler
+                txtBorc.setDisable(true); // Ödeme başladı, borç artık elle değişmez
 
                 // Formu temizler
                 txtOdemeTutar.clear();
@@ -345,6 +349,15 @@ public class MusteriController implements Initializable {
 
         if (!txtEmail.getText().trim().isEmpty() && !txtEmail.getText().trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
             updateStatus("Geçerli bir e-posta adresi giriniz!");
+            return false;
+        }
+
+        try {
+            if (!txtBorc.getText().isBlank()) {
+                Para.oku(txtBorc.getText());
+            }
+        } catch (NumberFormatException e) {
+            updateStatus("Geçerli bir borç tutarı giriniz! Örnek: 1250,50");
             return false;
         }
 

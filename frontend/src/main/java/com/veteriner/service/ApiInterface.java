@@ -53,6 +53,9 @@ public interface ApiInterface {
     @GET("uyarilar/")
     Call<UyariResponse> getUyarilar();
 
+    @GET("yedek-durumu/")
+    Call<YedekDurumu> getYedekDurumu();
+
     // Raporlar
     @GET("raporlar/{tur}")
     Call<ResponseBody> getRapor(@Path("tur") String tur, @Query("bicim") String bicim,

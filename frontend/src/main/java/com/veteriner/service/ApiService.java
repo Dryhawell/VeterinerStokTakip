@@ -88,6 +88,10 @@ public class ApiService {
         return istek(api.getUyarilar(), "Uyarılar alınamadı");
     }
 
+    public CompletableFuture<YedekDurumu> getYedekDurumu() {
+        return istek(api.getYedekDurumu(), "Yedek durumu alınamadı");
+    }
+
     /** Tarihler null ise backend içinde bulunulan ayı kullanır. */
     public CompletableFuture<byte[]> getRapor(String tur, String bicim, LocalDate baslangic, LocalDate bitis) {
         return istek(api.getRapor(tur, bicim,

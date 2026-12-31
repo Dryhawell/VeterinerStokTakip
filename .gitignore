@@ -28,6 +28,7 @@ ENV/
 *.db
 *.sqlite3
 yedekler/
+yedek-klasoru.txt
 .program.lock
 
 # VS Code

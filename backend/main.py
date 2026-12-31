@@ -3,8 +3,8 @@ from fastapi import FastAPI, HTTPException, Depends, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session, selectinload
 from sqlalchemy import func
-from database import SessionLocal, engine, Base, VERITABANI, YEDEK_KLASORU
-from yedekleme import yedek_al
+from database import SessionLocal, engine, Base, VERITABANI, YEDEK_KLASORU, YEDEK_AYARI
+from yedekleme import yedek_al, yedek_durumu, yedekleri_kopyala
 import models
 import raporlar
 import schemas
@@ -12,6 +12,7 @@ import stok
 from datetime import datetime, timedelta, date
 from typing import List, Literal
 import logging
+import threading
 
 # Logging ayarları
 logging.basicConfig(
@@ -35,14 +36,25 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
-@app.on_event("startup")
-async def startup_event():
-    logger.info("Uygulama başlatılıyor...")
+def yedekle():
+    # Yedek alınamaması programın açılmasını ya da kapanmasını engellemesin
     try:
         yedek_al(VERITABANI, YEDEK_KLASORU)
     except Exception:
-        # Yedek alınamaması programın açılmasını engellemesin
         logger.exception("Yedek alınamadı")
+
+def yedegi_kopyala():
+    try:
+        yedekleri_kopyala(YEDEK_KLASORU, YEDEK_AYARI)
+    except Exception:
+        logger.exception("Yedek ikinci klasöre kopyalanamadı")
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("Uygulama başlatılıyor...")
+    yedekle()
+    # Yavaş bir disk açılışı bekletmesin
+    threading.Thread(target=yedegi_kopyala, daemon=True).start()
     try:
         db = SessionLocal()
         stok.acilis_partilerini_olustur(db)
@@ -57,6 +69,8 @@ async def startup_event():
 @app.on_event("shutdown")
 async def shutdown_event():
     logger.info("Uygulama kapatılıyor...")
+    yedekle()
+    yedegi_kopyala()
 
 # Veritabanı tablolarını oluştur
 Base.metadata.create_all(bind=engine)
@@ -74,6 +88,10 @@ def read_root():
     return {'message': 'Veteriner Stok Takip Sistemi API çalışıyor'}
 
 # Kategori endpoint'leri bulunuyor
+@app.get('/yedek-durumu/', response_model=schemas.YedekDurumu)
+def get_yedek_durumu():
+    return yedek_durumu(YEDEK_KLASORU, YEDEK_AYARI)
+
 @app.post('/kategoriler/', response_model=schemas.Kategori)
 def create_kategori(kategori: schemas.KategoriCreate, db: Session = Depends(get_db)):
     db_kategori = models.Kategori(**kategori.dict())
@@ -324,7 +342,11 @@ def update_musteri(musteri_id: int, musteri: schemas.MusteriCreate, db: Session 
     if db_musteri is None:
         raise HTTPException(status_code=404, detail='Müşteri bulunamadı')
     
-    for key, value in musteri.dict().items():
+    veriler = musteri.dict()
+    if not db_musteri.borc_duzenlenebilir:
+        # Satış ya da ödeme başladıktan sonra borç yalnızca onlarla değişir
+        del veriler['borc']
+    for key, value in veriler.items():
         setattr(db_musteri, key, value)
     
     db.commit()
@@ -388,7 +410,7 @@ def create_satis(satis: schemas.SatisCreate, db: Session = Depends(get_db)):
     
     # Müşteri borcunu günceller
     if db_satis.kalan_tutar > 0:
-        musteri.borc += db_satis.kalan_tutar
+        musteri.borc = round(musteri.borc + db_satis.kalan_tutar, 2)
     
     db.commit()
     db.refresh(db_satis)
@@ -475,7 +497,7 @@ def create_odeme(odeme: schemas.OdemeCreate, db: Session = Depends(get_db)):
     db.add(db_odeme)
     
     # Müşteri borcunu günceller
-    musteri.borc -= odeme.tutar
+    musteri.borc = round(musteri.borc - odeme.tutar, 2)
     
     db.commit()
     db.refresh(db_odeme)

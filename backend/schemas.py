@@ -51,10 +51,12 @@ class MusteriBase(BaseModel):
     borc: float = 0.0
 
 class MusteriCreate(MusteriBase):
-    pass
+    # Açılış borcu; satış ya da ödeme başladıktan sonra elle değiştirilemez
+    borc: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
 class Musteri(MusteriBase):
     id: int
+    borc_duzenlenebilir: bool
 
     class Config:
         from_attributes = True
@@ -166,6 +168,11 @@ class SktUyarisi(BaseModel):
 class Uyarilar(BaseModel):
     kritik_stok: List[Urun]
     skt: List[SktUyarisi]
+
+class YedekDurumu(BaseModel):
+    son_yedek: Optional[datetime] = None
+    kopya_klasoru: Optional[str] = None
+    kopyalandi: bool
 
 class KritikUrun(BaseModel):
     id: int

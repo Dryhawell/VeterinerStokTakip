@@ -7,6 +7,8 @@ from sqlalchemy.orm import sessionmaker
 # Program hangi klasörden başlatılırsa başlatılsın aynı dosya kullanılır
 VERITABANI = Path(__file__).resolve().parent / 'veteriner.db'
 YEDEK_KLASORU = VERITABANI.parent.parent / 'yedekler'
+# İsteğe bağlı: yedeklerin ikinci kopyası için Google Drive yerine kullanılacak klasör
+YEDEK_AYARI = VERITABANI.parent.parent / 'yedek-klasoru.txt'
 
 SQLALCHEMY_DATABASE_URL = f'sqlite:///{VERITABANI.as_posix()}'
 

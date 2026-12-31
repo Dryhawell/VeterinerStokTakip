@@ -38,7 +38,7 @@
                   prefRowCount="2" GridPane.columnIndex="1" GridPane.rowIndex="4"/>
 
         <Label text="Borç:" GridPane.columnIndex="0" GridPane.rowIndex="5"/>
-        <TextField fx:id="txtBorc" promptText="0.00" disable="true"
+        <TextField fx:id="txtBorc" promptText="Varsa eski borcu"
                   GridPane.columnIndex="1" GridPane.rowIndex="5"/>
 
         <HBox spacing="10" GridPane.columnIndex="1" GridPane.rowIndex="6">
