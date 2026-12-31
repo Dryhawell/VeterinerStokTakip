@@ -45,38 +45,6 @@ async def startup_event():
         logger.exception("Yedek alınamadı")
     try:
         db = SessionLocal()
-        # Veritabanı boşsa örnek veriler ekle
-        if db.query(models.Kategori).count() == 0:
-            logger.info("Örnek veriler ekleniyor...")
-            
-            # Örnek kategoriler
-            kategoriler = [
-                {"ad": "İlaçlar", "aciklama": "Her türlü veteriner ilacı"},
-                {"ad": "Aşılar", "aciklama": "Koruyucu aşılar"},
-                {"ad": "Vitamin ve Takviyeler", "aciklama": "Besin takviyeleri"},
-                {"ad": "Tıbbi Malzemeler", "aciklama": "Sarf malzemeleri"}
-            ]
-            for k in kategoriler:
-                kategori = models.Kategori(**k)
-                db.add(kategori)
-            db.commit()
-            
-            # Örnek ürünler
-            urunler = [
-                {"ad": "Antibiyotik A", "marka": "VetPharma", "kategori_id": 1, "alis_fiyati": 50.0, "satis_fiyati": 75.0, "stok_miktari": 100, "kritik_stok": 20},
-                {"ad": "Karma Aşı", "marka": "VetVac", "kategori_id": 2, "alis_fiyati": 30.0, "satis_fiyati": 45.0, "stok_miktari": 50, "kritik_stok": 10},
-                {"ad": "Multivitamin", "marka": "PetVit", "kategori_id": 3, "alis_fiyati": 25.0, "satis_fiyati": 40.0, "stok_miktari": 75, "kritik_stok": 15},
-                {"ad": "Bandaj", "marka": "MedVet", "kategori_id": 4, "alis_fiyati": 10.0, "satis_fiyati": 15.0, "stok_miktari": 200, "kritik_stok": 50}
-            ]
-            for u in urunler:
-                urun = models.Urun(**u)
-                db.add(urun)
-            db.commit()
-            
-            logger.info("Örnek veriler başarıyla eklendi")
-        else:
-            logger.info("Veritabanında veriler mevcut, örnek veri ekleme atlanıyor")
-
         stok.acilis_partilerini_olustur(db)
             
         db.close()
@@ -90,61 +58,8 @@ async def startup_event():
 async def shutdown_event():
     logger.info("Uygulama kapatılıyor...")
 
-# Startup eventi geliyor
-# Veritabanı işlemleri için dependency işlemi uygulanacak
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
 # Veritabanı tablolarını oluştur
-try:
-    Base.metadata.create_all(bind=engine)
-    
-    # Örnek veriler ekleme
-    db = SessionLocal()
-    
-    # Veritabanı boşsa örnek veriler ekle
-    if db.query(models.Kategori).count() == 0:
-        # Kategori ekleme
-        kategori = models.Kategori(ad="Antibiyotikler", aciklama="Bakteriyel enfeksiyonları tedavi eden ilaçlar")
-        db.add(kategori)
-        db.commit()
-        
-        # Ürün ekleme
-        urun = models.Urun(
-            ad="Amoksisilin 500mg",
-            aciklama="Geniş spektrumlu antibiyotik",
-            marka="VetPharma",
-            birim="Tablet",
-            alis_fiyati=10.0,
-            satis_fiyati=15.0,
-            stok_miktari=100,
-            kritik_stok=20,
-            kategori_id=kategori.id
-        )
-        db.add(urun)
-        
-        # Müşteri ekleme
-        musteri = models.Musteri(
-            ad="Ahmet",
-            soyad="Yılmaz",
-            telefon="05551234567",
-            email="ahmet@example.com",
-            adres="İstanbul",
-            borc=0.0
-        )
-        db.add(musteri)
-        
-        db.commit()
-        logger.info("Veritabanı tabloları ve örnek veriler başarıyla oluşturuldu")
-    else:
-        logger.info("Veritabanı tabloları başarıyla oluşturuldu")
-except Exception as e:
-    logger.error(f"Veritabanı oluşturma hatası: {e}")
-    raise
+Base.metadata.create_all(bind=engine)
 
 # Veritabanı bağlantısı için dependency
 def get_db():
